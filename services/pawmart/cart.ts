@@ -41,7 +41,8 @@ export function addItem(store: Store, cart: Cart, sku: string, quantity: number)
 
 export function setQuantity(store: Store, cart: Cart, sku: string, quantity: number): void {
   checkStock(store, sku, quantity);
-  const line = cart.lines.find((entry) => entry.sku === sku) as Line;
+  const line = cart.lines.find((entry) => entry.sku === sku);
+  if (!line) throw new HttpError(404, `no ${sku} in cart ${cart.id}`);
   line.quantity = quantity;
   cart.lines = cart.lines.filter((entry) => entry.quantity > 0);
 }
