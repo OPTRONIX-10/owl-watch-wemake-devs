@@ -59,6 +59,9 @@ const MAX_SAMPLES = 5;
 const ID = /^[a-z0-9-]+$/;
 const DONE: ReadonlySet<Status> = new Set(['ready', 'needs-human']);
 
+/** The same order on every machine, whatever its language. */
+const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : Number(a > b));
+
 export function createLedger(dataDir: string) {
   const dir = join(dataDir, 'incidents');
 
@@ -97,7 +100,7 @@ export function createLedger(dataDir: string) {
       if (errorCode(error) === 'ENOENT') return [];
       throw error;
     }
-    return names.filter((name) => name.endsWith('.json')).sort().map((name) => read(name.slice(0, -5))!);
+    return names.filter((name) => name.endsWith('.json')).sort(byCodeUnit).map((name) => read(name.slice(0, -5))!);
   }
 
   const unfinished = (): Incident[] => list().filter((incident) => !DONE.has(incident.status));

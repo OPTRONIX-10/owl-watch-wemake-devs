@@ -39,7 +39,7 @@ function closeTornLine(path: string): void {
 }
 
 function oneLine(text: string): string {
-  return safeText(text).replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ');
+  return safeText(text).replace(/\s+/g, (space) => (/[\r\n\u2028\u2029]/.test(space) ? ' ' : space));
 }
 
 /** Append only, stamped from the real clock, in the folder of the date the night started. */

@@ -41,13 +41,16 @@ export async function fixWorktree(
   branch = `owlwatch/${id}`,
 ): Promise<string> {
   const dir = join(root, id);
-  if (await isComplete(dir)) return dir;
+  if (!(await isComplete(dir))) await makeWorktree(repo, dir, base, branch);
+  return dir;
+}
+
+async function makeWorktree(repo: string, dir: string, base: string, branch: string): Promise<void> {
   await discard(repo, dir);
   const exists = (await git(repo, 'branch', '--list', branch)) !== '';
   await git(repo, 'worktree', 'add', '--no-checkout', ...(exists ? [dir, branch] : ['-b', branch, dir, base]));
   await checkOutSparse(dir);
   writeFileSync(await gitPath(dir, READY_MARK), '');
-  return dir;
 }
 
 /** Throws away everything after a commit, including new files. */

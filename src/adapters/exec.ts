@@ -13,7 +13,7 @@ export const exec: Exec = (command, args, { cwd, env, timeoutMs = 120_000, input
   new Promise((resolve, reject) => {
     const options = { cwd, env, timeout: timeoutMs, maxBuffer: MAX_BUFFER, encoding: 'utf8' as const, windowsHide: true };
     const child = execFile(command, args, options, (error, stdout, stderr) => {
-      if (error && typeof error.code === 'string') return reject(error);
+      if (error && typeof error.code === 'string') return reject(new Error(error.message, { cause: error }));
       const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
       resolve({ code, stdout, stderr, timedOut: error?.killed === true });
     });

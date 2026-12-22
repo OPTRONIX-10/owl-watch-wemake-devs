@@ -48,7 +48,7 @@ export function parseReply(text: string): ModelReply | undefined {
     return undefined;
   }
   if (!isObject(value) || value.content === undefined) return undefined;
-  const calls = Array.isArray(value.toolCalls) ? value.toolCalls.map(toToolCall) : [];
+  const calls = Array.isArray(value.toolCalls) ? value.toolCalls.map((call, index) => toToolCall(call, index)) : [];
   if (calls.includes(undefined)) return undefined;
   const content = typeof value.content === 'string' ? value.content : JSON.stringify(value.content);
   return { content, toolCalls: calls as ToolCall[] };

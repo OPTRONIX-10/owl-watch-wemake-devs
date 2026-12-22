@@ -37,15 +37,25 @@ const QUOTA = /(?:plan's (?:extra usage )?limit is reached|quota[ _](?:exhausted
 const UNIT_MS = { d: 86_400_000, h: 3_600_000, m: 60_000, s: 1_000 } as const;
 const MAX_MODEL_REQUESTS = { think: 4, fix: 60 } as const;
 
-/** Reads "resets in 2h 15m" and the like. Undefined when no time is given. */
-export function parseResetMs(text: string): number | undefined {
-  const phrase = /resets in ((?:\s*(?:and )?\d+\s*(?:days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|[dhms])\b,?)+)/i.exec(text)?.[1];
-  if (!phrase) return undefined;
-  let total = 0;
-  for (const [, amount, unit] of phrase.matchAll(/(\d+)\s*([dhms])/gi)) {
-    total += Number(amount) * UNIT_MS[unit!.toLowerCase() as keyof typeof UNIT_MS];
+/** The amounts that follow one another from the start of the text. */
+function durationAtStart(text: string): number | undefined {
+  // Sticky and bounded, so that it cannot backtrack over a long text.
+  const part = /,?\s{0,8}(?:and )?(\d{1,9})\s{0,8}(days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|[dhms])\b/iy;
+  let total: number | undefined;
+  for (let found = part.exec(text); found; found = part.exec(text)) {
+    const unit = found[2]![0]!.toLowerCase() as keyof typeof UNIT_MS;
+    total = (total ?? 0) + Number(found[1]) * UNIT_MS[unit];
   }
   return total;
+}
+
+/** Reads "resets in 2h 15m" and the like. Undefined when no time is given. */
+export function parseResetMs(text: string): number | undefined {
+  for (const phrase of text.split(/resets in /i).slice(1)) {
+    const total = durationAtStart(phrase);
+    if (total !== undefined) return total;
+  }
+  return undefined;
 }
 
 function parseJson(text: string): ResultJson {
