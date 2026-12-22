@@ -6,11 +6,11 @@ import { quoteShipping } from './shipping.ts';
 import type { Line, Order, Store } from './store.ts';
 
 function reserveStock(store: Store, lines: Line[]): void {
+  // Check every line before taking any stock, so a refused order changes nothing.
   for (const line of lines) {
-    const product = findProduct(store, line.sku);
-    product.stock -= line.quantity;
-    if (product.stock < 0) throw new Error(`stock for ${line.sku} fell to ${product.stock}`);
+    if (line.quantity > findProduct(store, line.sku).stock) throw new HttpError(409, `not enough ${line.sku} in stock`);
   }
+  for (const line of lines) findProduct(store, line.sku).stock -= line.quantity;
 }
 
 export function placeOrder(store: Store, cartId: string, region: string): Order {
