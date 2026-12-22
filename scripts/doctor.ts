@@ -75,7 +75,7 @@ async function checkSonar(deps: DoctorDeps): Promise<string> {
 
 async function checkGitHub({ run, repoRoot, env }: DoctorDeps): Promise<string> {
   const options = { cwd: repoRoot, env: { ...env, GIT_TERMINAL_PROMPT: '0' }, timeoutMs: 60_000 };
-  await output(run, 'gh', ['auth', 'status'], options);
+  await output(run, 'gh', ['auth', 'status', '--active'], options);
   const permission = await output(run, 'gh', ['repo', 'view', '--json', 'viewerPermission', '-q', '.viewerPermission'], options);
   if (!PUSHERS.has(permission)) throw new Error(`gh is signed in but may not push (permission ${permission || 'none'})`);
   await output(run, 'git', ['push', '--dry-run', 'origin', 'HEAD:refs/heads/owlwatch/doctor-check'], options);
