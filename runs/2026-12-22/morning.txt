@@ -1,0 +1,32 @@
+Owlwatch morning report, night 2026-12-22
+Hours watched: 7 h 0 min
+Incidents: 4
+
+Incidents
+- inc-5cea1fa7606c (medium): ready, 1 error line(s)
+  Error: stock for cat-wand fell to -<n> (reserveStock services/pawmart/orders.ts)
+  PR: https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/2
+- inc-6e3d76b661fc (medium): ready, 1 error line(s)
+  TypeError: Cannot read properties of undefined (reading <value>) (quoteShipping services/pawmart/shipping.ts)
+  PR: https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/3
+- inc-a75d1dbb5f2b (medium): ready, 1 error line(s)
+  Error: stock for dog-bed fell to -<n> (reserveStock services/pawmart/orders.ts)
+  PR: https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/4
+- inc-5bc237d171d9 (low): ready, 2 error line(s)
+  TypeError: Cannot read properties of undefined (reading <value>) (describeOrder services/pawmart/orders.ts)
+  PR: https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/5
+
+Gate rejections: 0
+None.
+
+Crew restarts: 0
+None recorded.
+
+What went wrong
+Nothing I know of.
+
+Needs you
+1. Review https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/2 for inc-5cea1fa7606c (medium)
+2. Review https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/3 for inc-6e3d76b661fc (medium)
+3. Review https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/4 for inc-a75d1dbb5f2b (medium)
+4. Review https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/5 for inc-5bc237d171d9 (low)
