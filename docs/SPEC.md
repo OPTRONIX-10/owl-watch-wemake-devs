@@ -83,6 +83,21 @@ One Omega workflow per incident, one checkpoint per step:
   secrets and emails masked.
 - Default limits per night: 6 incidents to Tirion, 1 at a time, 2 gate retries each.
 
+## The model behind the Omega agents
+
+There is no separate model key. Triage and Reporter are real Omega agents whose model provider is a
+small adapter, `TirionModelProvider`, that sends each turn to
+`tirion --prompt - --mode ask --ephemeral --format result-json` and returns the text, including
+Omega tool calls such as the handoff, as Omega expects it.
+
+- The Claude plan does not support `--output-schema`. Ask for JSON in the prompt, validate it in
+  code, allow one repair turn, then fall back to `needs-human`.
+- Measured on the build machine: about 60 s of overhead per call. Default timeouts are 5 minutes for
+  a thinking turn and 25 minutes for a fix.
+- The plan has 5-hour and weekly limits. When Tirion reports quota exhausted, that is not a failed
+  fix: log it, keep the incident open, wait until the reset time (or 30 minutes if none is given),
+  and carry on. Heartbeats continue while waiting.
+
 ## Reading SonarQube
 
 SonarQube Cloud Web API, token from `SONAR_TOKEN`:
