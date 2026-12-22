@@ -11,6 +11,7 @@ const NOT_ALLOWED = [...HIDDEN_PATHS, '.github', 'package.json', 'package-lock.j
 const TEST_FILE = /\.test\.[cm]?[jt]s$/;
 export const SERVICE_SUITE = ['services/**/*.test.ts'];
 export const CREW_SUITE = ['src/**/*.test.ts'];
+const CREW_SUITE_TRIES = 2;
 
 function pathProblem({ status, path }: Change): string | undefined {
   const lower = path.toLowerCase();
@@ -57,8 +58,10 @@ async function failsOnHead(config: CrewConfig, head: string, tests: string[]): P
     // The service's own tests judge the fix, so they get one try. The crew's tests start and kill many
     // processes and can stumble on a busy machine, so they get a second one.
     if ((await runTests(config, dir, SERVICE_SUITE)).code !== 0) return ["the service's tests fail with the fix"];
-    const crewPasses = async () => (await runTests(config, dir, CREW_SUITE)).code === 0;
-    return (await crewPasses()) || (await crewPasses()) ? [] : ["the crew's tests fail twice with the fix"];
+    for (let attempt = 1; attempt <= CREW_SUITE_TRIES; attempt += 1) {
+      if ((await runTests(config, dir, CREW_SUITE)).code === 0) return [];
+    }
+    return [`the crew's tests fail ${CREW_SUITE_TRIES} times with the fix`];
   });
 }
 
