@@ -1,0 +1,21 @@
+2026-12-22T16:28:17.714Z | owlwatch | - | started as process 23392
+2026-12-22T16:29:29.061Z | watcher | inc-7e15603e5ce6 | new incident: TypeError: Cannot set properties of undefined (setting <value>) (setQuantity services/pawmart/cart.ts)
+2026-12-22T16:29:29.205Z | watcher | inc-7e15603e5ce6 | handoff to triage: new error fingerprint
+2026-12-22T16:29:53.616Z | triage | inc-7e15603e5ce6 | handoff to fixer: This looks like a code bug that a small change can fix: setQuantity in services/pawmart/cart.ts (line 45) writes 'quantity' to an undefined value, probably because a missing cart item is not checked. Confirm this against the source before changing it.
+2026-12-22T16:30:20.036Z | watcher | inc-6e3d76b661fc | new incident: TypeError: Cannot read properties of undefined (reading <value>) (quoteShipping services/pawmart/shipping.ts)
+2026-12-22T16:30:20.199Z | watcher | inc-6e3d76b661fc | handoff to triage: new error fingerprint
+2026-12-22T16:30:36.162Z | fixer | inc-7e15603e5ce6 | reproduce committed as 2c44666174e7f3618f4ef42bbed4b6ab24e2dfa2
+2026-12-22T16:31:05.146Z | fixer | inc-7e15603e5ce6 | fix committed as 242872c43eb63e923ef2768328c01bf289965844
+2026-12-22T16:31:05.218Z | fixer | inc-7e15603e5ce6 | handoff to gatekeeper: regression test and fix committed
+2026-12-22T16:31:54.172Z | watcher | inc-12d0f87d0e7a | new incident: TypeError: Reduce of empty array with no initial value (applyCoupon services/pawmart/coupons.ts)
+2026-12-22T16:31:54.291Z | watcher | inc-12d0f87d0e7a | handoff to triage: new error fingerprint
+2026-12-22T16:32:23.874Z | gatekeeper | inc-7e15603e5ce6 | local checks passed for 242872c43eb63e923ef2768328c01bf289965844
+2026-12-22T16:32:33.323Z | gatekeeper | inc-7e15603e5ce6 | pushed 242872c43eb63e923ef2768328c01bf289965844 to https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/1
+2026-12-22T16:34:18.126Z | watcher | inc-5bc237d171d9 | new incident: TypeError: Cannot read properties of undefined (reading <value>) (describeOrder services/pawmart/orders.ts)
+2026-12-22T16:34:18.191Z | watcher | inc-5bc237d171d9 | handoff to triage: new error fingerprint
+2026-12-22T16:34:57.457Z | gatekeeper | inc-7e15603e5ce6 | quality gate OK for 242872c43eb63e923ef2768328c01bf289965844
+2026-12-22T16:35:00.115Z | gatekeeper | inc-7e15603e5ce6 | handoff to reporter: ready for review: https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/1
+2026-12-22T16:35:40.588Z | triage | inc-6e3d76b661fc | handoff to fixer: This looks like a code bug with a small fix: quoteShipping reads .price from an undefined value at services/pawmart/shipping.ts:14, on POST /shipping/quote.
+2026-12-22T16:36:20.621Z | fixer | inc-6e3d76b661fc | reproduce committed as 9355b2fc13f5723b36eb2a211ebf1750ba55e601
+2026-12-22T16:36:50.670Z | fixer | inc-6e3d76b661fc | fix committed as 560f806ac720bc0181087d5d1bf1b09df65cfc9e
+2026-12-22T16:36:50.734Z | fixer | inc-6e3d76b661fc | handoff to gatekeeper: regression test and fix committed
