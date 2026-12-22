@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["services/**/*.ts"]
+  "include": ["services/**/*.ts", "src/**/*.ts"]
 }
