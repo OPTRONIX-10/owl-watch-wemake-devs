@@ -5,11 +5,13 @@ import {
   inputStep,
   OmegaRuntime,
   outputStep,
+  type AgentWorkflowRunOutput,
+  type AgentWorkflowStreamEventHandler,
   tool,
   ToolRegistry,
   toolStep,
 } from '@future-agi/omega-core';
-import { checkpointSaver, startAttempt } from '../state/checkpoints.ts';
+import { checkpointSaver, loadCheckpoint, startAttempt } from '../state/checkpoints.ts';
 import type { Step } from '../state/ledger.ts';
 import { incidentOf, isDone, needsHuman, type Crew } from './context.ts';
 import { fix, reproduce } from './fixer.ts';
@@ -50,7 +52,9 @@ function stepTools(crew: Crew): ToolRegistry {
           const id = incidentId as string;
           if (isDone(incidentOf(crew, id))) return { status: incidentOf(crew, id).status };
           crew.ledger.update(id, (incident) => void (incident.step = name));
+          await crew.onStep?.(name, 'start');
           await CODE_STEPS[name](crew, id);
+          await crew.onStep?.(name, 'done');
           return { status: incidentOf(crew, id).status };
         },
       }),
@@ -59,19 +63,40 @@ function stepTools(crew: Crew): ToolRegistry {
   return tools;
 }
 
+function onEvent(crew: Crew, incidentId: string): AgentWorkflowStreamEventHandler {
+  const save = checkpointSaver(crew.config.dataDir, incidentId);
+  return async (event) => {
+    await save(event);
+    if (event.kind === 'workflow.checkpointed') await crew.afterCheckpoint?.();
+  };
+}
+
 export function createIncidentRunner(crew: Crew, incidentId: string): AgentWorkflowRunner {
   return new AgentWorkflowRunner({
     runtime: new OmegaRuntime({ tools: stepTools(crew) }),
     journal: startAttempt(crew.config.dataDir, crew.ledger, incidentId),
-    onEvent: checkpointSaver(crew.config.dataDir, incidentId),
+    onEvent: onEvent(crew, incidentId),
   });
 }
 
-/** Runs one new incident to `ready` or `needs-human`. A failed step is reported, never swallowed. */
-export async function runIncident(crew: Crew, id: string): Promise<void> {
-  const run = await createIncidentRunner(crew, id).run(incidentWorkflow, { input: { incidentId: id } });
+/** A failed step is reported, never swallowed. */
+function settle(crew: Crew, id: string, run: AgentWorkflowRunOutput): void {
   if (run.status === 'succeeded' && isDone(incidentOf(crew, id))) return;
   const failed = run.steps.find((step) => step.status === 'failed');
   const why = failed ? `step ${failed.nodeId} failed: ${String(failed.error)}` : `the workflow ended ${run.status}`;
   needsHuman(crew, id, 'owlwatch', [why]);
+}
+
+/** Runs one new incident to `ready` or `needs-human`. */
+export async function runIncident(crew: Crew, id: string): Promise<void> {
+  settle(crew, id, await createIncidentRunner(crew, id).run(incidentWorkflow, { input: { incidentId: id } }));
+}
+
+/** Continues an interrupted incident from its checkpoint. Only after its real state has been checked. */
+export async function resumeIncident(crew: Crew, id: string): Promise<void> {
+  const saved = loadCheckpoint(crew.config.dataDir, id);
+  if (!saved) return runIncident(crew, id);
+  const input = { input: { incidentId: id } };
+  const { checkpoint } = saved;
+  settle(crew, id, await createIncidentRunner(crew, id).resume(incidentWorkflow, input, { checkpoint }));
 }

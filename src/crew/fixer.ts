@@ -3,21 +3,20 @@ import { safeText } from '../log/mask.ts';
 import type { Incident } from '../state/ledger.ts';
 import { handoff, incidentOf, needsHuman, probeOf, type Crew } from './context.ts';
 import { fixPrompt, reproducePrompt } from './prompts.ts';
-import { commitStep, findStepCommit, fixWorktree, git } from './worktree.ts';
+import { commitStep, findStepCommit, fixWorktree, git, resetWorktree } from './worktree.ts';
 
 export function worktreeOf(crew: Crew, incident: Incident): Promise<string> {
   const { repoRoot, worktreesDir } = crew.config;
-  return fixWorktree(repoRoot, worktreesDir, incident.id, incident.base!);
+  return fixWorktree(repoRoot, worktreesDir, incident.id, incident.base!, incident.branch);
 }
 
-async function runTirion(crew: Crew, id: string, dir: string, prompt: string) {
-  const { sessions } = incidentOf(crew, id);
+async function runTirion(crew: Crew, id: string, dir: string, prompt: string, resume: string | undefined) {
   const result = await crew.tirion.run({
     kind: 'fix',
     prompt,
     cwd: dir,
     timeoutMs: crew.config.fixTimeoutMs,
-    resume: sessions.at(-1),
+    resume,
     onSpawn: (pid) => {
       const startTime = probeOf(crew).startTime(pid);
       if (startTime !== undefined) crew.ledger.update(id, (entry) => void (entry.tirionProcess = { pid, startTime }));
@@ -35,24 +34,44 @@ function saveSession(crew: Crew, id: string, sessionId: string): void {
   });
 }
 
+/**
+ * Continues the incident's session, keeping what an interrupted run left. Without a session, or when it
+ * cannot be continued, the step starts again from a clean worktree.
+ */
+async function runStep(crew: Crew, id: string, dir: string, prompt: string, before: string) {
+  const session = incidentOf(crew, id).sessions.at(-1);
+  if (!session) await resetWorktree(dir, before);
+  const result = await runTirion(crew, id, dir, prompt, session);
+  if (!session || result.status !== 'failed') return result;
+  crew.log.write({ agent: 'fixer', incident: id, message: `session ${session} failed, starting the step again` });
+  await resetWorktree(dir, before);
+  return runTirion(crew, id, dir, prompt, undefined);
+}
+
+async function newCommit(crew: Crew, id: string, step: string, prompt: string, dir: string): Promise<string | undefined> {
+  const incident = incidentOf(crew, id);
+  // Our last commit, not HEAD: a commit Tirion made before a crash is folded into this step's.
+  const before = incident.commits.at(-1) ?? incident.base!;
+  const result = await runStep(crew, id, dir, prompt, before);
+  if (result.status !== 'completed') {
+    needsHuman(crew, id, 'fixer', [`Tirion did not finish ${step}: ${result.status} (${result.detail})`]);
+    return undefined;
+  }
+  const commit = await commitStep(dir, before, id, step, incident.branch);
+  if (!commit) needsHuman(crew, id, 'fixer', [`Tirion changed nothing in ${step}: ${safeText(result.text, 300)}`]);
+  return commit;
+}
+
 /** One Tirion run and the commit of what it changed. False when the incident now needs a person. */
 export async function tirionCommit(crew: Crew, id: string, step: string, prompt: string): Promise<boolean> {
   const incident = incidentOf(crew, id);
   const dir = await worktreeOf(crew, incident);
-  if (await findStepCommit(dir, incident.base!, id, step)) return true;
-  const before = await git(dir, 'rev-parse', 'HEAD');
-  const result = await runTirion(crew, id, dir, prompt);
-  if (result.status !== 'completed') {
-    needsHuman(crew, id, 'fixer', [`Tirion did not finish ${step}: ${result.status} (${result.detail})`]);
-    return false;
+  const commit = (await findStepCommit(dir, incident.base!, id, step)) ?? (await newCommit(crew, id, step, prompt, dir));
+  if (!commit) return false;
+  if (!incidentOf(crew, id).commits.includes(commit)) {
+    crew.ledger.update(id, (entry) => void entry.commits.push(commit));
+    crew.log.write({ agent: 'fixer', incident: id, message: `${step} committed as ${commit}` });
   }
-  const commit = await commitStep(dir, before, id, step);
-  if (!commit) {
-    needsHuman(crew, id, 'fixer', [`Tirion changed nothing in ${step}: ${safeText(result.text, 300)}`]);
-    return false;
-  }
-  crew.ledger.update(id, (entry) => void entry.commits.push(commit));
-  crew.log.write({ agent: 'fixer', incident: id, message: `${step} committed as ${commit}` });
   return true;
 }
 
@@ -63,7 +82,7 @@ export async function reproduce(crew: Crew, id: string): Promise<void> {
   }
   const base = incidentOf(crew, id).base ?? (await git(crew.config.repoRoot, 'rev-parse', crew.config.baseRef));
   const incident = crew.ledger.update(id, (entry) => {
-    Object.assign(entry, { status: 'fixing', base, branch: `owlwatch/${id}` });
+    Object.assign(entry, { status: 'fixing', base, branch: `owlwatch/${id}${crew.config.runSuffix ?? ''}` });
   });
   await tirionCommit(crew, id, 'reproduce', reproducePrompt(incident));
 }

@@ -23,6 +23,9 @@ export type Handoff = { at: string; from: string; to: string; reason: string };
 
 export type ProcessRef = { pid: number; startTime: string };
 
+/** What triage decided, saved with its note so that a restart does not ask again. */
+export type Decision = { to: 'fixer' | 'human'; reason: string };
+
 export type Incident = {
   id: string;
   title: string;
@@ -31,6 +34,7 @@ export type Incident = {
   attempts: number;
   evidence: Evidence;
   note?: string;
+  decision?: Decision;
   branch?: string;
   /** The commit the fix started from, and the last commit that passed the local checks. */
   base?: string;

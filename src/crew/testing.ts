@@ -32,7 +32,7 @@ export function put(dir: string, path: string, content: string): void {
   writeFileSync(join(dir, path), content);
 }
 
-async function createRepo(dir: string): Promise<void> {
+export async function createRepo(dir: string): Promise<void> {
   const files: Record<string, string> = {
     'package.json': '{ "type": "module" }\n',
     'services/pawmart/price.ts': BUG,
@@ -53,7 +53,7 @@ async function createRepo(dir: string): Promise<void> {
 let template: Promise<string> | undefined;
 
 /** Built once for each test file and copied, because every git command costs a process. */
-function templateRepo(): Promise<string> {
+export function templateRepo(): Promise<string> {
   template ??= (async () => {
     const dir = mkdtempSync(join(tmpdir(), 'owlwatch-template-'));
     process.on('exit', () => rmSync(dir, { recursive: true, force: true }));

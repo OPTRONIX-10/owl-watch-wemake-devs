@@ -24,7 +24,8 @@ export const exec: Exec = (command, args, { cwd, env, timeoutMs = 120_000, input
 export async function output(run: Exec, command: string, args: string[], options: ExecOptions): Promise<string> {
   const result = await run(command, args, options);
   if (result.code !== 0) {
-    throw new Error(`${command} ${args[0]} failed with exit ${result.code}: ${result.stderr.trim().slice(0, 500)}`);
+    const how = result.timedOut ? 'timed out' : `failed with exit ${result.code}`;
+    throw new Error(`${command} ${args[0]} ${how}: ${result.stderr.trim().slice(0, 500)}`);
   }
   return result.stdout.trim();
 }

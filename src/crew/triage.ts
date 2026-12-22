@@ -69,13 +69,20 @@ export function triageProvider(crew: Crew): TirionModelProvider {
   });
 }
 
-function record(crew: Crew, id: string, note: string, asked: HandoffRequest | undefined): void {
+function save(crew: Crew, id: string, note: string, asked: HandoffRequest | undefined): void {
+  const decision = {
+    to: asked?.toAgentId === 'fixer' ? ('fixer' as const) : ('human' as const),
+    reason: safeText(asked?.reason ?? 'triage did not hand off', 500),
+  };
   crew.ledger.update(id, (incident) => {
-    Object.assign(incident, { status: 'triaged', note: safeText(note) });
+    Object.assign(incident, { status: 'triaged', note: safeText(note), decision });
   });
-  const reason = asked?.reason ?? 'triage did not hand off';
-  if (asked?.toAgentId === 'fixer') handoff(crew, id, 'triage', 'fixer', reason);
-  else needsHuman(crew, id, 'triage', [reason]);
+}
+
+async function ask(crew: Crew, id: string): Promise<void> {
+  const runtime = new OmegaRuntime({ providers: new ProviderRegistry().register(triageProvider(crew)) });
+  const run = await runtime.run(triageAgent, { input: triageBrief(incidentOf(crew, id)) });
+  save(crew, id, typeof run.content === 'string' ? run.content : JSON.stringify(run.content), run.handoff);
 }
 
 /**
@@ -83,9 +90,9 @@ function record(crew: Crew, id: string, note: string, asked: HandoffRequest | un
  * a following agent step. A saved decision is reused, so a resume does not ask again.
  */
 export async function triage(crew: Crew, id: string): Promise<void> {
-  const incident = incidentOf(crew, id);
-  if (incident.history.some((entry) => entry.from === 'triage')) return;
-  const runtime = new OmegaRuntime({ providers: new ProviderRegistry().register(triageProvider(crew)) });
-  const run = await runtime.run(triageAgent, { input: triageBrief(incident) });
-  record(crew, id, typeof run.content === 'string' ? run.content : JSON.stringify(run.content), run.handoff);
+  if (!incidentOf(crew, id).decision) await ask(crew, id);
+  const { decision, history } = incidentOf(crew, id);
+  if (history.some((entry) => entry.from === 'triage')) return;
+  if (decision!.to === 'fixer') handoff(crew, id, 'triage', 'fixer', decision!.reason);
+  else needsHuman(crew, id, 'triage', [decision!.reason]);
 }

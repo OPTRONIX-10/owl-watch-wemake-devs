@@ -92,9 +92,13 @@ async function sendBack(crew: Crew, id: string, attempt: number, reasons: string
   const problems = [...reasons, ...(await issuesOf(crew, incident.pr!.number))];
   handoff(crew, id, 'gatekeeper', 'fixer', `quality gate failed, retry ${attempt} of ${MAX_GATE_RETRIES}`);
   if (!(await tirionCommit(crew, id, `gate-${attempt}`, gatePrompt(incident, problems)))) return false;
-  if (!(await verifyStep(crew, id))) return false;
+  return verifyStep(crew, id);
+}
+
+/** Also covers a crash between the local checks and the push that followed them. */
+async function ensurePushed(crew: Crew, incident: Incident): Promise<void> {
+  if ((await crew.github.remoteHead(incident.branch!)) === incident.verified) return;
   await crew.github.push(await worktreeOf(crew, incident), incident.branch!);
-  return true;
 }
 
 /** Condition 3. The retries are counted from the ledger, so a restart does not reset them. */
@@ -102,6 +106,7 @@ export async function gate(crew: Crew, id: string): Promise<void> {
   for (;;) {
     const incident = incidentOf(crew, id);
     const commit = incident.verified!;
+    await ensurePushed(crew, incident);
     const verdict = await waitForVerdict(crew, incident.pr!.number, commit);
     const failures = saveGate(crew, id, commit, verdict).gates.filter((entry) => !entry.passed).length;
     if (verdict.status === 'OK') return;
@@ -123,7 +128,7 @@ export async function record(crew: Crew, id: string): Promise<void> {
     needsHuman(crew, id, 'gatekeeper', ['the pull request head is not the commit that passed every check']);
     return;
   }
-  await crew.github.markReady(pr.number);
+  if (pr.isDraft) await crew.github.markReady(pr.number);
   crew.ledger.update(id, (entry) => void (entry.status = 'ready'));
   handoff(crew, id, 'gatekeeper', 'reporter', `ready for review: ${pr.url}`);
 }

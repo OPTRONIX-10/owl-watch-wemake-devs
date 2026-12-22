@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { systemClock } from '../adapters/clock.ts';
 import { tirionEnv } from '../adapters/env.ts';
 import { createGitHub } from '../adapters/github.ts';
+import { patientGitHub, patientSonar } from '../adapters/retry.ts';
 import { createSonar } from '../adapters/sonar.ts';
 import { createRealTirion } from '../adapters/tirion-real.ts';
 import { patientTirion } from '../adapters/tirion-wait.ts';
@@ -29,12 +30,16 @@ function projectKey(repoRoot: string): string {
   return key;
 }
 
-export function assembleCrew(repoRoot: string, env: Env = process.env): Crew {
+export type AssembleOptions = { dataDir?: string; runSuffix?: string };
+
+export function assembleCrew(repoRoot: string, env: Env = process.env, options: AssembleOptions = {}): Crew {
   const bin = required(env, 'TIRION_BIN');
   const token = required(env, 'SONAR_TOKEN');
-  const config = crewConfig(repoRoot, env);
+  const config = crewConfig(repoRoot, env, options);
   const night = openNight(config.dataDir);
-  const log = createRunLog(join(config.repoRoot, 'runs'), night);
+  const log = createRunLog(join(config.repoRoot, 'runs'), { ...night, date: `${night.date}${config.runSuffix}` });
+  const patience = { clock: systemClock, note: (message: string) => log.write({ agent: 'owlwatch', message }) };
+  const sonar = createSonar({ token, projectKey: projectKey(config.repoRoot) });
   const tirion = createRealTirion({ bin, dataDir: config.dataDir, env: tirionEnv(env) });
   return {
     config,
@@ -42,8 +47,8 @@ export function assembleCrew(repoRoot: string, env: Env = process.env): Crew {
     clock: systemClock,
     ledger: createLedger(config.dataDir),
     budget: createBudget(config.dataDir, night.date),
-    tirion: patientTirion(tirion, systemClock, (message) => log.write({ agent: 'owlwatch', message })),
-    github: createGitHub(config.repoRoot, config.baseRef),
-    sonar: createSonar({ token, projectKey: projectKey(config.repoRoot) }),
+    tirion: patientTirion(tirion, systemClock, patience.note),
+    github: patientGitHub(createGitHub(config.repoRoot, config.baseRef), patience),
+    sonar: patientSonar(sonar, patience),
   };
 }

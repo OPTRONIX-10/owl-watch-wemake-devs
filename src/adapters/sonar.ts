@@ -21,7 +21,9 @@ export function createSonar({ token, projectKey, baseUrl = 'https://sonarcloud.i
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(30_000),
     });
-    if (!response.ok) throw new Error(`SonarQube ${path} answered ${response.status}`);
+    if (!response.ok) {
+      throw Object.assign(new Error(`SonarQube ${path} answered ${response.status}`), { status: response.status });
+    }
     return (await response.json()) as T;
   }
 

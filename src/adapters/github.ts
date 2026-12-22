@@ -7,6 +7,8 @@ export type NewPullRequest = { branch: string; title: string; body: string };
 /** Everything Owlwatch does on GitHub. A person decides what happens to a ready pull request. */
 export type GitHub = {
   push(dir: string, branch: string): Promise<void>;
+  /** The commit the branch has on GitHub, or undefined when it is not there. */
+  remoteHead(branch: string): Promise<string | undefined>;
   findOpenPr(branch: string): Promise<PullRequest | undefined>;
   createDraftPr(request: NewPullRequest): Promise<PullRequest>;
   markReady(number: number): Promise<void>;
@@ -27,6 +29,10 @@ export function createGitHub(repoRoot: string, baseBranch: string, run: Exec = e
   return {
     async push(dir, branch) {
       await output(run, 'git', ['push', 'origin', `${branch}:${branch}`], { cwd: dir });
+    },
+    async remoteHead(branch) {
+      const found = await output(run, 'git', ['ls-remote', 'origin', `refs/heads/${branch}`], { cwd: repoRoot });
+      return found.split('\t')[0] || undefined;
     },
     findOpenPr,
     async createDraftPr({ branch, title, body }) {

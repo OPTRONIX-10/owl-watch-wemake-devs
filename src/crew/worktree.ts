@@ -1,5 +1,5 @@
-import { existsSync, mkdtempSync, mkdirSync, symlinkSync, unlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { exec, output } from '../adapters/exec.ts';
 
 /** The answers: what was planted, the traffic that triggers it, and the plan that describes it. */
@@ -14,15 +14,46 @@ async function checkOutSparse(dir: string): Promise<void> {
   await git(dir, 'read-tree', '-mu', 'HEAD');
 }
 
-/** The incident's own worktree on branch owlwatch/<id>. An existing one is used as it is. */
-export async function fixWorktree(repo: string, root: string, id: string, base: string): Promise<string> {
+/** Where git keeps a file of this worktree, such as its index lock. */
+export async function gitPath(dir: string, name: string): Promise<string> {
+  return resolve(dir, await git(dir, 'rev-parse', '--git-path', name));
+}
+
+const READY_MARK = 'owlwatch-ready';
+
+async function isComplete(dir: string): Promise<boolean> {
+  return existsSync(join(dir, '.git')) && existsSync(await gitPath(dir, READY_MARK));
+}
+
+/** Removes a worktree that a crash left half made. */
+async function discard(repo: string, dir: string): Promise<void> {
+  await exec('git', ['worktree', 'remove', '--force', '--force', dir], { cwd: repo });
+  rmSync(dir, { recursive: true, force: true });
+  await git(repo, 'worktree', 'prune');
+}
+
+/** The incident's own worktree on its branch. A complete one is used as it is. */
+export async function fixWorktree(
+  repo: string,
+  root: string,
+  id: string,
+  base: string,
+  branch = `owlwatch/${id}`,
+): Promise<string> {
   const dir = join(root, id);
-  if (existsSync(dir)) return dir;
-  const branch = `owlwatch/${id}`;
+  if (await isComplete(dir)) return dir;
+  await discard(repo, dir);
   const exists = (await git(repo, 'branch', '--list', branch)) !== '';
   await git(repo, 'worktree', 'add', '--no-checkout', ...(exists ? [dir, branch] : ['-b', branch, dir, base]));
   await checkOutSparse(dir);
+  writeFileSync(await gitPath(dir, READY_MARK), '');
   return dir;
+}
+
+/** Throws away everything after a commit, including new files. */
+export async function resetWorktree(dir: string, commit: string): Promise<void> {
+  await git(dir, 'reset', '--hard', '--quiet', commit);
+  await git(dir, 'clean', '-fdq');
 }
 
 /**
@@ -61,9 +92,15 @@ export async function findStepCommit(dir: string, base: string, id: string, step
  * Commits everything that changed since `before` as one commit of ours, folding in any commit made
  * in between. Undefined when nothing changed.
  */
-export async function commitStep(dir: string, before: string, id: string, step: string): Promise<string | undefined> {
+export async function commitStep(
+  dir: string,
+  before: string,
+  id: string,
+  step: string,
+  expected = `owlwatch/${id}`,
+): Promise<string | undefined> {
   const branch = await git(dir, 'rev-parse', '--abbrev-ref', 'HEAD');
-  if (branch !== `owlwatch/${id}`) throw new Error(`The worktree is on ${branch}, not on owlwatch/${id}`);
+  if (branch !== expected) throw new Error(`The worktree is on ${branch}, not on ${expected}`);
   await git(dir, 'reset', '--soft', before);
   await git(dir, 'add', '-A', '--sparse');
   if ((await git(dir, 'diff', '--cached', '--name-only')) === '') return undefined;

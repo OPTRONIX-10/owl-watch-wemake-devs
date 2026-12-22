@@ -35,6 +35,9 @@ export function standInGitHub(): StandInGitHub {
       const open = await findOpenPr(branch);
       if (open) open.headSha = sha;
     },
+    async remoteHead(branch) {
+      return (await findOpenPr(branch))?.headSha;
+    },
     findOpenPr,
     async createDraftPr({ branch }) {
       const number = prs.length + 1;
