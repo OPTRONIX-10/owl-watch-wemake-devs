@@ -2,7 +2,8 @@
 
 An overnight incident watcher built with Omega agents and Tirion. See [docs/SPEC.md](docs/SPEC.md).
 
-**Status:** only the watched service and its traffic generator exist. The crew is not built yet.
+**Status:** the watched service, its traffic generator and the crew's parts exist. There is no command
+to run a night yet, and no crash reconciler.
 
 The watched service, PawMart, is a sample app with planted bugs, and it comes with a traffic
 generator that exercises it.

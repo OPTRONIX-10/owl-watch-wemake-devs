@@ -32,6 +32,11 @@ export type Incident = {
   evidence: Evidence;
   note?: string;
   branch?: string;
+  /** The commit the fix started from, and the last commit that passed the local checks. */
+  base?: string;
+  verified?: string;
+  /** Why it needs a person. */
+  reasons?: string[];
   commits: string[];
   pr?: { number: number; url: string };
   gates: GateResult[];

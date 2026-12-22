@@ -1,0 +1,96 @@
+export type TirionStatus = 'completed' | 'quota' | 'connection-lost' | 'timeout' | 'failed';
+
+export type TirionRequest = {
+  /** `think` answers a question in ask mode and keeps no session; `fix` edits the worktree. */
+  kind: 'think' | 'fix';
+  prompt: string;
+  cwd: string;
+  timeoutMs: number;
+  resume?: string;
+  /** Called as soon as each is known, so that a crash mid-run leaves them saved. */
+  onSpawn?: (pid: number) => void;
+  onSession?: (sessionId: string) => void;
+};
+
+export type TirionResult = {
+  status: TirionStatus;
+  text: string;
+  detail: string;
+  sessionId?: string;
+  /** For `quota`: how long until the reset, when Tirion said. */
+  resetInMs?: number;
+};
+
+export type TirionRunner = { run(request: TirionRequest): Promise<TirionResult> };
+
+export type RawRun = { exitCode: number; timedOut: boolean; stderr: string; resultJson: string };
+
+type ResultJson = {
+  session_id?: string;
+  final_text?: string;
+  outcome?: { status?: string; reason?: string };
+  error?: unknown;
+  exit_classification?: string;
+};
+
+const QUOTA = /(?:plan's (?:extra usage )?limit is reached|quota[ _](?:exhausted|exceeded)|usage[ _]limit[ _](?:is )?reached)/i;
+const UNIT_MS = { d: 86_400_000, h: 3_600_000, m: 60_000, s: 1_000 } as const;
+const MAX_MODEL_REQUESTS = { think: 4, fix: 60 } as const;
+
+/** Reads "resets in 2h 15m" and the like. Undefined when no time is given. */
+export function parseResetMs(text: string): number | undefined {
+  const phrase = /resets in ((?:\s*(?:and )?\d+\s*(?:days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|[dhms])\b,?)+)/i.exec(text)?.[1];
+  if (!phrase) return undefined;
+  let total = 0;
+  for (const [, amount, unit] of phrase.matchAll(/(\d+)\s*([dhms])/gi)) {
+    total += Number(amount) * UNIT_MS[unit!.toLowerCase() as keyof typeof UNIT_MS];
+  }
+  return total;
+}
+
+function parseJson(text: string): ResultJson {
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === 'object' && value !== null ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+function statusOf({ exitCode, timedOut }: RawRun, result: ResultJson, errorText: string): TirionStatus {
+  if (timedOut || exitCode === 143) return 'timeout';
+  if (exitCode === 0 && result.outcome?.status === 'completed') return 'completed';
+  if (QUOTA.test(errorText)) return 'quota';
+  return exitCode === 75 ? 'connection-lost' : 'failed';
+}
+
+export function readResult(raw: RawRun): TirionResult {
+  const result = parseJson(raw.resultJson);
+  // The answer is left out: it can quote log text, which must not decide whether the quota is spent.
+  const errorText = `${JSON.stringify([result.outcome, result.error])} ${raw.stderr}`;
+  const status = statusOf(raw, result, errorText);
+  const resetInMs = status === 'quota' ? parseResetMs(errorText) : undefined;
+  return {
+    status,
+    text: result.final_text ?? '',
+    detail: `exit ${raw.exitCode}, ${result.exit_classification ?? result.outcome?.status ?? 'no result'}`,
+    ...(result.session_id && { sessionId: result.session_id }),
+    ...(resetInMs !== undefined && { resetInMs }),
+  };
+}
+
+export function tirionArgs(request: TirionRequest, resultFile: string): string[] {
+  const think = request.kind === 'think';
+  return [
+    '--prompt', '-',
+    '--cd', request.cwd,
+    // A fix streams events, because only the stream names the session before the run ends.
+    '--format', think ? 'result-json' : 'jsonl',
+    '--result-file', resultFile,
+    '--timeout', String(Math.ceil(request.timeoutMs / 1000)),
+    '--prompt-permission-mode', 'fail-on-ask',
+    '--max-model-requests', String(MAX_MODEL_REQUESTS[request.kind]),
+    ...(think ? ['--mode', 'ask', '--ephemeral'] : []),
+    ...(request.resume && !think ? ['--resume', request.resume] : []),
+  ];
+}
