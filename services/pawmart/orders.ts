@@ -35,7 +35,8 @@ export function placeOrder(store: Store, cartId: string, region: string): Order 
 }
 
 export function describeOrder(store: Store, id: string) {
-  const order = store.orders.get(id) as Order;
+  const order = store.orders.get(id);
+  if (!order) throw new HttpError(404, `no order ${id}`);
   const items = order.lines.reduce((count, line) => count + line.quantity, 0);
   return { ...order, items };
 }
