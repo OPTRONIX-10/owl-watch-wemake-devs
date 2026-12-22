@@ -53,12 +53,16 @@ async function newCommit(crew: Crew, id: string, step: string, prompt: string, d
   // Our last commit, not HEAD: a commit Tirion made before a crash is folded into this step's.
   const before = incident.commits.at(-1) ?? incident.base!;
   const result = await runStep(crew, id, dir, prompt, before);
-  if (result.status !== 'completed') {
+  if (result.status !== 'completed' && result.status !== 'incomplete') {
     needsHuman(crew, id, 'fixer', [`Tirion did not finish ${step}: ${result.status} (${result.detail})`]);
     return undefined;
   }
   const commit = await commitStep(dir, before, id, step, incident.branch);
   if (!commit) needsHuman(crew, id, 'fixer', [`Tirion changed nothing in ${step}: ${safeText(result.text, 300)}`]);
+  else if (result.status === 'incomplete') {
+    // Not trusted either way: the Gatekeeper's own test runs decide.
+    crew.log.write({ agent: 'fixer', incident: id, message: `Tirion called ${step} incomplete, the local checks will judge it` });
+  }
   return commit;
 }
 

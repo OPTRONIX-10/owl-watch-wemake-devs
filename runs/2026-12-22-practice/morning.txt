@@ -1,0 +1,45 @@
+Owlwatch morning report, night 2026-12-22-practice
+Hours watched: 0 h 36 min
+Incidents: 6
+
+Incidents
+- inc-30ab7996e349 (high): needs-human, 2 error line(s)
+  TypeError: Cannot read properties of undefined (reading <value>) (listProducts services/pawmart/catalogue.ts)
+  PR: none
+- inc-6e3d76b661fc (medium): needs-human, 3 error line(s)
+  TypeError: Cannot read properties of undefined (reading <value>) (quoteShipping services/pawmart/shipping.ts)
+  PR: none
+- inc-7e15603e5ce6 (medium): needs-human, 3 error line(s)
+  TypeError: Cannot set properties of undefined (setting <value>) (setQuantity services/pawmart/cart.ts)
+  PR: none
+- inc-6b11a7f5e678 (medium): needs-human, 1 error line(s)
+  Error: stock for dog-chew fell to -<n> (reserveStock services/pawmart/orders.ts)
+  PR: none
+- inc-12d0f87d0e7a (low): needs-human, 6 error line(s)
+  TypeError: Reduce of empty array with no initial value (applyCoupon services/pawmart/coupons.ts)
+  PR: none
+- inc-5bc237d171d9 (low): needs-human, 3 error line(s)
+  TypeError: Cannot read properties of undefined (reading <value>) (describeOrder services/pawmart/orders.ts)
+  PR: none
+
+Gate rejections: 0
+None.
+
+Crew restarts: 0
+None recorded.
+
+What went wrong
+- inc-12d0f87d0e7a: Tirion did not finish reproduce: failed (exit 1, incomplete)
+- inc-30ab7996e349: Tirion did not finish reproduce: failed (exit 1, incomplete)
+- inc-5bc237d171d9: Tirion did not finish reproduce: failed (exit 1, incomplete)
+- inc-6b11a7f5e678: Tirion did not finish reproduce: failed (exit 1, incomplete)
+- inc-6e3d76b661fc: Tirion did not finish reproduce: failed (exit 1, incomplete)
+- inc-7e15603e5ce6: Tirion did not finish reproduce: failed (exit 1, incomplete)
+
+Needs you
+1. Decide on inc-30ab7996e349 (high): Tirion did not finish reproduce: failed (exit 1, incomplete)
+2. Decide on inc-6e3d76b661fc (medium): Tirion did not finish reproduce: failed (exit 1, incomplete)
+3. Decide on inc-7e15603e5ce6 (medium): Tirion did not finish reproduce: failed (exit 1, incomplete)
+4. Decide on inc-6b11a7f5e678 (medium): Tirion did not finish reproduce: failed (exit 1, incomplete)
+5. Decide on inc-12d0f87d0e7a (low): Tirion did not finish reproduce: failed (exit 1, incomplete)
+6. Decide on inc-5bc237d171d9 (low): Tirion did not finish reproduce: failed (exit 1, incomplete)

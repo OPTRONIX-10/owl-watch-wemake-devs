@@ -1,4 +1,5 @@
-export type TirionStatus = 'completed' | 'quota' | 'connection-lost' | 'timeout' | 'failed';
+/** `incomplete`: Tirion ended by itself but was not satisfied, for example because a test still fails. */
+export type TirionStatus = 'completed' | 'incomplete' | 'quota' | 'connection-lost' | 'timeout' | 'failed';
 
 export type TirionRequest = {
   /** `think` answers a question in ask mode and keeps no session; `fix` edits the worktree. */
@@ -71,6 +72,7 @@ function statusOf({ exitCode, timedOut }: RawRun, result: ResultJson, errorText:
   if (timedOut || exitCode === 143) return 'timeout';
   if (exitCode === 0 && result.outcome?.status === 'completed') return 'completed';
   if (QUOTA.test(errorText)) return 'quota';
+  if (exitCode === 1 && result.exit_classification === 'incomplete') return 'incomplete';
   return exitCode === 75 ? 'connection-lost' : 'failed';
 }
 

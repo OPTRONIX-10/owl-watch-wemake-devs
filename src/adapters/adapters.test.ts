@@ -25,6 +25,8 @@ test('exit codes and quota messages are told apart', () => {
   assert.equal(raw(75, {}).status, 'connection-lost');
   assert.equal(raw(143, {}).status, 'timeout');
   assert.equal(raw(1, {}).status, 'failed');
+  assert.equal(raw(1, { exit_classification: 'incomplete' }).status, 'incomplete');
+  assert.equal(raw(1, { exit_classification: 'incomplete' }, 'quota exhausted').status, 'quota');
   const spent = raw(1, { error: "Your Claude plan's limit is reached · resets in 2h 15m" });
   assert.deepEqual([spent.status, spent.resetInMs], ['quota', 8_100_000]);
   assert.equal(raw(1, {}, 'quota exhausted; try again').status, 'quota');

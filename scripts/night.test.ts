@@ -52,7 +52,8 @@ function script(dir: string, name: string, body: string): ServiceSpec {
 }
 
 async function until(condition: () => boolean): Promise<void> {
-  const deadline = Date.now() + 10_000;
+  // Longer than the 10 s of grace an orphaned process gets before it is killed.
+  const deadline = Date.now() + 30_000;
   while (!condition()) {
     assert.ok(Date.now() < deadline, 'timed out');
     await delay(20);
