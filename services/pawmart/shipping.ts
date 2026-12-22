@@ -1,3 +1,5 @@
+import { HttpError } from './http.ts';
+
 type Rate = { price: number; days: number };
 
 const FREE_FROM = 5000;
@@ -10,7 +12,8 @@ const RATES = new Map<string, Rate>([
 ]);
 
 export function quoteShipping(region: string, subtotal: number) {
-  const rate = RATES.get(region) as Rate;
+  const rate = RATES.get(region);
+  if (!rate) throw new HttpError(400, 'unknown shipping region');
   const price = subtotal >= FREE_FROM ? 0 : rate.price;
   return { region, price, days: rate.days };
 }
