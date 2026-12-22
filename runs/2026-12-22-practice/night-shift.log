@@ -1,0 +1,28 @@
+2026-12-22T15:50:30.823Z | owlwatch | - | started as process 13584
+2026-12-22T15:52:42.815Z | watcher | inc-12d0f87d0e7a | new incident: TypeError: Reduce of empty array with no initial value (applyCoupon services/pawmart/coupons.ts)
+2026-12-22T15:52:42.910Z | watcher | inc-12d0f87d0e7a | handoff to triage: new error fingerprint
+2026-12-22T15:53:59.837Z | triage | inc-12d0f87d0e7a | handoff to fixer: Code bug in applyCoupon (services/pawmart/coupons.ts:22): reduce is called on an empty array with no initial value. A small change should fix it, such as handling the empty case or supplying an initial value.
+2026-12-22T15:57:04.644Z | watcher | inc-30ab7996e349 | new incident: TypeError: Cannot read properties of undefined (reading <value>) (listProducts services/pawmart/catalogue.ts)
+2026-12-22T15:57:04.777Z | watcher | inc-30ab7996e349 | handoff to triage: new error fingerprint
+2026-12-22T15:58:25.353Z | fixer | inc-12d0f87d0e7a | handoff to human: Tirion did not finish reproduce: failed (exit 1, incomplete)
+2026-12-22T15:58:53.519Z | triage | inc-30ab7996e349 | handoff to fixer: This looks like a code bug that a small change can fix: an unguarded .name read on an undefined value in listProducts (services/pawmart/catalogue.ts:20:26), which breaks GET /products.
+2026-12-22T15:59:30.293Z | fixer | inc-30ab7996e349 | handoff to human: Tirion did not finish reproduce: failed (exit 1, incomplete)
+2026-12-22T16:00:30.834Z | owlwatch | - | heartbeat
+2026-12-22T16:01:18.902Z | watcher | inc-5bc237d171d9 | new incident: TypeError: Cannot read properties of undefined (reading <value>) (describeOrder services/pawmart/orders.ts)
+2026-12-22T16:01:18.987Z | watcher | inc-5bc237d171d9 | handoff to triage: new error fingerprint
+2026-12-22T16:01:43.312Z | triage | inc-5bc237d171d9 | handoff to fixer: This looks like a code bug that a small change can fix: describeOrder in services/pawmart/orders.ts (line 39) reads 'lines' from an undefined value. Check the order lookup at routes.ts:68 and handle a missing order, likely with a 404.
+2026-12-22T16:02:21.069Z | fixer | inc-5bc237d171d9 | handoff to human: Tirion did not finish reproduce: failed (exit 1, incomplete)
+2026-12-22T16:10:30.840Z | owlwatch | - | heartbeat
+2026-12-22T16:11:44.731Z | watcher | inc-6e3d76b661fc | new incident: TypeError: Cannot read properties of undefined (reading <value>) (quoteShipping services/pawmart/shipping.ts)
+2026-12-22T16:11:44.812Z | watcher | inc-6e3d76b661fc | handoff to triage: new error fingerprint
+2026-12-22T16:12:08.759Z | triage | inc-6e3d76b661fc | handoff to fixer: Likely a small code bug: quoteShipping in services/pawmart/shipping.ts reads 'price' from an undefined value. It needs a guard or input validation, after confirming where the value comes from.
+2026-12-22T16:12:57.172Z | fixer | inc-6e3d76b661fc | handoff to human: Tirion did not finish reproduce: failed (exit 1, incomplete)
+2026-12-22T16:14:42.564Z | watcher | inc-6b11a7f5e678 | new incident: Error: stock for dog-chew fell to -<n> (reserveStock services/pawmart/orders.ts)
+2026-12-22T16:14:42.628Z | watcher | inc-6b11a7f5e678 | handoff to triage: new error fingerprint
+2026-12-22T16:15:05.584Z | triage | inc-6b11a7f5e678 | handoff to fixer: Likely a small code bug in reserveStock (services/pawmart/orders.ts:12): check that enough stock exists before decrementing it, and reject the order cleanly if not.
+2026-12-22T16:15:48.740Z | fixer | inc-6b11a7f5e678 | handoff to human: Tirion did not finish reproduce: failed (exit 1, incomplete)
+2026-12-22T16:19:17.268Z | watcher | inc-7e15603e5ce6 | new incident: TypeError: Cannot set properties of undefined (setting <value>) (setQuantity services/pawmart/cart.ts)
+2026-12-22T16:19:17.362Z | watcher | inc-7e15603e5ce6 | handoff to triage: new error fingerprint
+2026-12-22T16:19:40.596Z | triage | inc-7e15603e5ce6 | handoff to fixer: This looks like a code bug that a small change can fix: setQuantity in services/pawmart/cart.ts (line 45) sets 'quantity' on an undefined value. A guard or explicit handling for a missing cart item is the likely fix; check the source first.
+2026-12-22T16:20:19.809Z | fixer | inc-7e15603e5ce6 | handoff to human: Tirion did not finish reproduce: failed (exit 1, incomplete)
+2026-12-22T16:20:30.842Z | owlwatch | - | heartbeat
