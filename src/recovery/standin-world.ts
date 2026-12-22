@@ -170,7 +170,7 @@ export type StandInRun = { child: ChildProcess; errors: () => string; exited: Pr
 export function startStandInCrew(root: string, killAt?: KillPoint): StandInRun {
   const env: NodeJS.ProcessEnv = { ...process.env, [KILL_AT]: killAt ?? '' };
   delete env.NODE_TEST_CONTEXT;
-  const child = spawn(process.execPath, [ENTRY, root], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn(process.execPath, [ENTRY], { cwd: root, env, stdio: ['ignore', 'ignore', 'pipe'] });
   let errors = '';
   child.stderr!.on('data', (chunk) => (errors += chunk));
   return { child, errors: () => errors, exited: new Promise((resolve) => child.once('close', resolve)) };

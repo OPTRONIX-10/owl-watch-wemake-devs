@@ -3,28 +3,12 @@
  * nothing reaches runs/. No errors are logged, so Tirion, GitHub and SonarQube are never called.
  */
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, symlinkSync, unlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { test, type TestContext } from 'node:test';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
 import { readRun } from '../src/verify-run/events.ts';
 import { nightPlan, parseOptions, runFolder, runProcesses } from './night.ts';
-import { removeFolder } from '../src/state/testing.ts';
-
-function checkoutCopy(t: TestContext): string {
-  const source = resolve(import.meta.dirname, '..');
-  const root = mkdtempSync(join(tmpdir(), 'owlwatch-checkout-'));
-  const modules = join(root, 'node_modules');
-  t.after(() => {
-    if (existsSync(modules)) unlinkSync(modules);
-    removeFolder(root);
-  });
-  for (const name of ['src', 'scripts', 'package.json', 'sonar-project.properties']) {
-    cpSync(join(source, name), join(root, name), { recursive: true });
-  }
-  symlinkSync(join(source, 'node_modules'), modules, 'junction');
-  return root;
-}
+import { checkoutCopy, removeFolder } from '../src/state/testing.ts';
 
 test('the crew the launcher starts uses the same data folder and run folder', async (t) => {
   const root = checkoutCopy(t);

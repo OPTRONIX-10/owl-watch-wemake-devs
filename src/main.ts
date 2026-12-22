@@ -1,5 +1,5 @@
 /**
- * Runs the crew: node --env-file-if-exists=.env src/main.ts [--hours n] [--data dir] [--run-suffix=text]
+ * Runs the crew: node --env-file-if-exists=.env src/main.ts [--hours n] [--run-suffix=text]
  * Exit 0 is a clean stop, 2 a mistake that a restart cannot fix.
  */
 import { resolve } from 'node:path';

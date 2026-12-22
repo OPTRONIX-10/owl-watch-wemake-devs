@@ -1,11 +1,11 @@
-/** The crew of stand-ins as a process: node standin-crew.ts <folder>. Ends once every incident is done. */
+/** The crew of stand-ins as a process: node standin-crew.ts, run in the world's folder. Ends once every incident is done. */
 import { isDone } from '../crew/context.ts';
 import { createLedger } from '../state/ledger.ts';
 import { runCrew } from './run-crew.ts';
 import { stopSignal } from './signals.ts';
 import { standInCrew, worldPaths } from './standin-world.ts';
 
-const root = process.argv[2]!;
+const root = process.cwd();
 const { data } = worldPaths(root);
 const finish = new AbortController();
 const ledger = createLedger(data);

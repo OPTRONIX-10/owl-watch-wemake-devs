@@ -16,6 +16,7 @@ import { watch } from '../crew/watcher.ts';
 import { runIncident } from '../crew/workflow.ts';
 import { fixWorktree, git } from '../crew/worktree.ts';
 import { writeJson } from '../state/atomic.ts';
+import { checkoutCopy } from '../state/testing.ts';
 import { parseOptions, UsageError } from './options.ts';
 import { stopProcess } from './processes.ts';
 import { runCrew, type RunOptions } from './run-crew.ts';
@@ -83,13 +84,15 @@ test('a restart after a crash keeps the end of the hours, and a clean stop forge
 
 test('src/main.ts exits 2 for a mistake a restart cannot fix, and 1 for another failure', async (t) => {
   const { crew } = await setUp(t);
-  const main = resolve(import.meta.dirname, '../main.ts');
+  const copy = checkoutCopy(t);
+  const main = join(copy, 'src', 'main.ts');
   const run = (args: string[]) => exec(process.execPath, [main, ...args], { cwd: crew.config.repoRoot, env: testEnv() });
   assert.equal((await run(['--hours', '0'])).code, 2);
-  const unset = await run(['--data', crew.config.dataDir]);
+  assert.equal((await run(['--data', crew.config.dataDir])).code, 2);
+  const unset = await run(['--run-suffix=-x']);
   assert.equal(unset.code, 1);
   assert.match(unset.stderr, /Set TIRION_BIN/);
-  assert.equal(existsSync(join(crew.config.dataDir, 'lock.json')), false);
+  assert.equal(existsSync(join(copy, 'data', 'run-x', 'lock.json')), false);
 });
 
 describe('leftovers', { concurrency: true }, () => {
@@ -206,8 +209,7 @@ test('options: a suffix gets its own data folder, and mistakes are refused', () 
     dataDir: join(root, 'data', 'run-plug'),
     runSuffix: '-plug',
   });
-  assert.equal(parseOptions(['--data', 'other'], root).dataDir, join(root, 'other'));
-  for (const args of [['--hours', '0'], ['--hours', 'x'], ['--run-suffix=a/b'], ['--nope']]) {
+  for (const args of [['--hours', '0'], ['--hours', 'x'], ['--run-suffix=a/b'], ['--data', 'other'], ['--nope']]) {
     assert.throws(() => parseOptions(args, root), UsageError);
   }
 });

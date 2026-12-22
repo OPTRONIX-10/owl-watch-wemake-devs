@@ -1,27 +1,27 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { childEnvs, crewArgs, nightPlan, parseOptions, runFolder, runProcesses } from './night.ts';
+import { childEnvs, crewArgs, morningReport, nightPlan, parseOptions, runFolder, runProcesses } from './night.ts';
 import type { ServiceSpec } from './service.ts';
 import { removeFolder } from '../src/state/testing.ts';
 
 const root = resolve('repo');
 
 test('options pass through, and the short night has its own folder, suffix and pace', () => {
-  const options = parseOptions(['--hours', '8', '--run-suffix', '-x', '--data', 'd'], root);
-  assert.deepEqual(crewArgs(options, 's.ts'), ['s.ts', '--hours', '8', '--data', resolve(root, 'd'), '--run-suffix=-x']);
+  const options = parseOptions(['--hours', '8', '--run-suffix', '-x'], root);
+  assert.deepEqual(crewArgs(options, 's.ts'), ['s.ts', '--hours', '8', '--run-suffix=-x']);
   assert.deepEqual(parseOptions(['--run-suffix=-x'], root), parseOptions(['--run-suffix', '-x'], root));
   assert.equal(parseOptions(['--run-suffix', '-x'], root).dataDir, resolve(root, 'data/run-x'));
   const short = parseOptions(['--short'], root);
-  assert.equal(short.dataDir, resolve(root, 'data/short'));
+  assert.equal(short.dataDir, resolve(root, 'data/run-plug'));
   assert.equal(short.suffix, '-plug');
   assert.equal(childEnvs(short, {}).service.TRAFFIC_OCCASIONAL_GAP_MINUTES, '2');
-  for (const bad of [['--hours', '0'], ['--hours'], ['--run-suffix', '../x'], ['--other']]) {
+  for (const bad of [['--hours', '0'], ['--hours'], ['--run-suffix', '../x'], ['--data', 'd'], ['--data=d'], ['--other']]) {
     assert.throws(() => parseOptions(bad, root));
   }
 });
@@ -91,7 +91,7 @@ test('a stop request ends everything, killing what will not stop', async (t) => 
 
 test('the real PawMart and traffic stop by themselves when asked', async (t) => {
   const repoRoot = resolve(import.meta.dirname, '..');
-  const options = parseOptions(['--data', folder(t)], repoRoot);
+  const options = { ...parseOptions([], repoRoot), dataDir: folder(t) };
   const env = { ...process.env, PORT: '0', PAWMART_URL: 'http://127.0.0.1:9' };
   const { services } = nightPlan(repoRoot, options, env);
   const controller = new AbortController();
@@ -134,4 +134,18 @@ test('the run folder is only that of a night the crew wrote since the launcher b
   writeFileSync(join(dataDir, 'night.json'), JSON.stringify({ date: '2026-01-01', lastSeenAt: '2026-01-01T00:00:00Z' }));
   assert.equal(runFolder(root, options, 0), join(root, 'runs', '2026-01-01-plug'));
   assert.equal(runFolder(root, options, Date.now()), undefined);
+});
+
+test('the morning report lines repeat nothing read from the night record', (t) => {
+  const repoRoot = folder(t);
+  const options = { dataDir: folder(t), suffix: '', short: false };
+  writeFileSync(join(options.dataDir, 'night.json'), JSON.stringify({ date: 'marker', lastSeenAt: '2026-01-01T00:00:00Z' }));
+  const notes: string[] = [];
+  const note = (message: string) => notes.push(message);
+  morningReport(repoRoot, options, 0, note);
+  mkdirSync(join(repoRoot, 'runs', 'marker'), { recursive: true });
+  morningReport(repoRoot, options, 0, note);
+  assert.ok(existsSync(join(repoRoot, 'runs', 'marker', 'morning.txt')));
+  assert.equal(notes.length, 2);
+  assert.doesNotMatch(notes.join('\n'), /marker/);
 });

@@ -26,9 +26,12 @@ A night, once `.env` is filled in:
 ```sh
 npm run doctor                      # checks everything a night needs
 npm run night -- --hours 8          # doctor, then PawMart, traffic and the crew; Ctrl+C stops all
-npm run night:short                 # own data folder, a bug-triggering visit about every 2 minutes
+npm run night:short                 # suffix -plug, a bug-triggering visit about every 2 minutes
 npm run verify-run runs/<date>      # how long it ran unattended, from the run log alone
 ```
+
+A night keeps its state in `data/`. With `--run-suffix <text>` it uses `data/run<text>` instead, and
+`night:short` uses `data/run-plug`.
 
 Settings are listed in [.env.example](.env.example).
 

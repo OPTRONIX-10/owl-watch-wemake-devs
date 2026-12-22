@@ -1,5 +1,5 @@
 /**
- * npm run night [-- --hours <n> --data <dir> --run-suffix <text>]
+ * npm run night [-- --hours <n> --run-suffix <text>]
  * Checks what is needed, then runs PawMart, traffic and the crew's supervisor, and writes the report.
  */
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -16,8 +16,8 @@ type Env = Record<string, string | undefined>;
 
 export type NightOptions = { hours?: string; dataDir: string; suffix: string; short: boolean };
 
-const SHORT = { dataDir: 'data/short', suffix: '-plug', bugGapMinutes: '2' };
-const VALUE_FLAGS = new Set(['--hours', '--data', '--run-suffix']);
+const SHORT = { suffix: '-plug', bugGapMinutes: '2' };
+const VALUE_FLAGS = new Set(['--hours', '--run-suffix']);
 
 /** Parsed by hand because a suffix such as `-plug` starts with a dash. Takes `--flag value` and `--flag=value`. */
 function readFlags(argv: string[]): { values: Map<string, string>; short: boolean } {
@@ -42,7 +42,6 @@ function readFlags(argv: string[]): { values: Map<string, string>; short: boolea
 export function parseOptions(argv: string[], repoRoot: string): NightOptions {
   const { values, short } = readFlags(argv);
   if (short && !values.has('--run-suffix')) values.set('--run-suffix', SHORT.suffix);
-  if (short && !values.has('--data')) values.set('--data', SHORT.dataDir);
   const crewFlags = [...values].map(([flag, value]) => `${flag}=${value}`);
   const { dataDir, runSuffix } = parseCrewOptions(crewFlags, repoRoot);
   return { hours: values.get('--hours'), dataDir, suffix: runSuffix, short };
@@ -63,8 +62,8 @@ export function childEnvs(options: NightOptions, source: Env): { service: Env; c
   return { service, crew };
 }
 
-export function crewArgs({ hours, dataDir, suffix }: NightOptions, script: string): string[] {
-  return [script, ...(hours ? ['--hours', hours] : []), '--data', dataDir, ...(suffix ? [`--run-suffix=${suffix}`] : [])];
+export function crewArgs({ hours, suffix }: NightOptions, script: string): string[] {
+  return [script, ...(hours ? ['--hours', hours] : []), ...(suffix ? [`--run-suffix=${suffix}`] : [])];
 }
 
 /** The run folder of the night the crew opened, or undefined if it has not written one since `since`. */
@@ -85,6 +84,14 @@ function launcherNote(repoRoot: string, options: NightOptions, since: number): N
     const night = { date: basename(dir), resumed: true, touch: () => {} };
     createRunLog(join(repoRoot, 'runs'), night).write({ agent: 'launcher', message, data: { trouble } });
   };
+}
+
+/** The path of a run folder comes from the crew's night record, so these lines do not repeat it. */
+export function morningReport(repoRoot: string, options: NightOptions, since: number, note: Note): void {
+  const dir = runFolder(repoRoot, options, since);
+  if (!dir || !existsSync(dir)) return note('no report: the crew wrote no run folder under runs/', true);
+  writeReport(dir, options.dataDir);
+  note("morning report written: morning.txt in tonight's folder under runs/");
 }
 
 export type Plan = { services: ServiceSpec[]; crew: ServiceSpec };
@@ -149,9 +156,7 @@ async function main(repoRoot: string): Promise<number> {
   const note = launcherNote(repoRoot, options, since);
   console.log(banner(options));
   const code = await runProcesses(nightPlan(repoRoot, options, process.env), note, stopOnSignals());
-  const dir = runFolder(repoRoot, options, since);
-  if (dir && existsSync(dir)) note(`morning report: ${writeReport(dir, options.dataDir)}`);
-  else note(`no report: the crew wrote no run folder${dir ? ` at ${dir}` : ''}`, true);
+  morningReport(repoRoot, options, since, note);
   return code;
 }
 

@@ -37,7 +37,7 @@ async function host(root: string): Promise<void> {
   const entry = fileURLToPath(new URL('./standin-crew.ts', import.meta.url));
   const onStart = (pid: number) => writeFileSync(join(root, 'crew.pid'), String(pid));
   const env = { ...process.env, [KILL_AT]: 'verify:during' };
-  await supervise({ entry, args: [root], env, note: () => {}, stop: new AbortController().signal, onStart });
+  await supervise({ entry, args: [], cwd: root, env, note: () => {}, stop: new AbortController().signal, onStart });
 }
 
 async function until(done: () => boolean, what: string): Promise<void> {

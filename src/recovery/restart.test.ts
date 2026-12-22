@@ -24,7 +24,8 @@ test('a restart by the supervisor is not a manual start, and the report names th
   let pid = 0;
   const supervised = supervise({
     entry: fileURLToPath(new URL('./standin-crew.ts', import.meta.url)),
-    args: [root],
+    args: [],
+    cwd: root,
     env,
     note: supervisorNote({ runsDir: runs, dataDir: data, runSuffix: '' }),
     stop: new AbortController().signal,

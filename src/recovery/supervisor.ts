@@ -14,6 +14,8 @@ export type SuperviseOptions = {
   entry: string;
   args: string[];
   execArgv?: string[];
+  /** Where the crew runs. Without one, where the supervisor does. */
+  cwd?: string;
   env?: NodeJS.ProcessEnv;
   note: (message: string) => void;
   stop: AbortSignal;
@@ -23,9 +25,10 @@ export type SuperviseOptions = {
 
 /** The IPC channel carries the request to stop, and its closing tells the crew the supervisor is gone. */
 function runChild(options: SuperviseOptions, restart: boolean): Promise<number> {
-  const { entry, args, execArgv = [], env = process.env, stop, onStart } = options;
+  const { entry, args, execArgv = [], cwd, env = process.env, stop, onStart } = options;
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [...execArgv, entry, ...args], {
+      cwd,
       env: { ...env, [RESTART_ENV]: restart ? '1' : '' },
       stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
     });
