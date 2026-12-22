@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { Exec } from '../src/adapters/exec.ts';
 import { doctor, runDoctor, type DoctorDeps } from './doctor.ts';
+import { removeFolder } from '../src/state/testing.ts';
 
 const SHA = 'a'.repeat(40);
 const OUTPUTS: Record<string, string> = {
@@ -24,7 +25,7 @@ function fakeRun(outputs: Record<string, string>): Exec {
 
 function deps(t: TestContext, change: Partial<DoctorDeps> = {}): DoctorDeps {
   const dir = mkdtempSync(join(tmpdir(), 'owlwatch-doctor-test-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeFolder(dir));
   const repoRoot = join(dir, 'repo');
   const env = { TIRION_BIN: 'tirion', SONAR_TOKEN: 'sonar-secret-value', OWLWATCH_WORKTREES: join(dir, 'trees') };
   const base: DoctorDeps = {

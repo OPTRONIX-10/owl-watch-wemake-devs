@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { runFolder, type Line } from './testing.ts';
 import { verifyRun } from './verify.ts';
+import { removeFolder } from '../state/testing.ts';
 
 const beats = (from: number, to: number): Line[] => {
   const lines: Line[] = [];
@@ -32,6 +33,12 @@ test('a supervisor line announcing a restart also keeps the stretch', (t) => {
   const announced: Line = { minute: 181, agent: 'supervisor', message: 'restarting the crew' };
   const { passed } = check(t, [start(0), ...beats(10, 180), announced, start(182), ...beats(190, 370)]);
   assert.equal(passed, true);
+});
+
+test('giving up on restarts does not turn the next start into a restart', (t) => {
+  const gaveUp: Line = { minute: 181, agent: 'supervisor', message: 'exit 1 after 10 restarts: giving up' };
+  const { out } = check(t, [start(0), ...beats(10, 180), gaveUp, start(182)]);
+  assert.match(out, /Manual starts: 2/);
 });
 
 test('a new manual start ends the stretch', (t) => {
@@ -83,7 +90,7 @@ test('files that disagree or are torn are said to', (t) => {
 
 test('a missing events file proves no stretch', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'owlwatch-verify-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeFolder(dir));
   writeFileSync(join(dir, 'night-shift.log'), '');
   const { passed, lines } = verifyRun(dir);
   assert.equal(passed, false);

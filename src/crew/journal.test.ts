@@ -1,7 +1,7 @@
 /** A kill inside the triage step, after its handoff but before the checkpoint, with our journal. */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -18,6 +18,7 @@ import { DEFAULT_TIMEOUTS } from './config.ts';
 import type { Crew } from './context.ts';
 import { triageReply } from './testing.ts';
 import { createIncidentRunner, incidentWorkflow } from './workflow.ts';
+import { removeFolder } from '../state/testing.ts';
 
 const CHILD_DIR = 'OWLWATCH_HANDOFF_CHILD_DIR';
 const ID = 'inc-abc';
@@ -81,7 +82,7 @@ async function crashAndResume(): Promise<void> {
     assert.deepEqual(incident.history.map(({ from, to }) => `${from}>${to}`), ['triage>human']);
     assert.equal(readFileSync(join(dir, 'calls.log'), 'utf8'), 'call\n');
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeFolder(dir);
   }
 }
 

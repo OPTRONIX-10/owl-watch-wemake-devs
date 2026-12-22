@@ -5,6 +5,8 @@ import { systemClock, type Clock } from '../adapters/clock.ts';
 export const MAX_RESTARTS = 10;
 const FIRST_DELAY_MS = 1_000;
 const MAX_DELAY_MS = 5 * 60 * 1000;
+/** Set to `1` for a crew that replaces a crashed one, so that its start is not taken for a person's. */
+export const RESTART_ENV = 'OWLWATCH_SUPERVISOR_RESTART';
 /** A crew that ignores the request to stop for this long is killed. */
 const STOP_LIMIT_MS = 60_000;
 
@@ -20,10 +22,11 @@ export type SuperviseOptions = {
 };
 
 /** The IPC channel carries the request to stop, and its closing tells the crew the supervisor is gone. */
-function runChild({ entry, args, execArgv = [], env, stop, onStart }: SuperviseOptions): Promise<number> {
+function runChild(options: SuperviseOptions, restart: boolean): Promise<number> {
+  const { entry, args, execArgv = [], env = process.env, stop, onStart } = options;
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [...execArgv, entry, ...args], {
-      env,
+      env: { ...env, [RESTART_ENV]: restart ? '1' : '' },
       stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
     });
     let limit: NodeJS.Timeout | undefined;
@@ -46,7 +49,7 @@ function runChild({ entry, args, execArgv = [], env, stop, onStart }: SuperviseO
 export async function supervise(options: SuperviseOptions): Promise<number> {
   const { note, stop, clock = systemClock } = options;
   for (let restarts = 1; !stop.aborted; restarts += 1) {
-    const code = await runChild(options);
+    const code = await runChild(options, restarts > 1);
     if (code === 0 || stop.aborted) break;
     if (code === 2) return 2;
     if (restarts > MAX_RESTARTS) {

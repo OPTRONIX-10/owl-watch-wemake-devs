@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test, type TestContext } from 'node:test';
@@ -10,12 +10,13 @@ import { fakeClock } from '../adapters/clock.ts';
 import { systemProbe } from '../state/process.ts';
 import { createWorld, KILL_AT, worldPaths } from './standin-world.ts';
 import { supervise } from './supervisor.ts';
+import { removeFolder } from '../state/testing.ts';
 
 const HOST_ROOT = 'OWLWATCH_SUPERVISOR_HOST_ROOT';
 
 function scriptIn(t: TestContext, body: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'owlwatch-supervise-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => removeFolder(dir));
   const file = join(dir, 'child.mjs');
   writeFileSync(file, body);
   return file;
@@ -49,7 +50,7 @@ async function until(done: () => boolean, what: string): Promise<void> {
 
 async function killedSupervisor(t: TestContext): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), 'owlwatch-host-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => removeFolder(root));
   await createWorld(root);
   const env: NodeJS.ProcessEnv = { ...process.env, [HOST_ROOT]: root };
   delete env.NODE_TEST_CONTEXT;

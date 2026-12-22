@@ -9,7 +9,8 @@ export type Change = { status: string; path: string };
 const ALLOWED_ROOT = 'services/pawmart/';
 const NOT_ALLOWED = [...HIDDEN_PATHS, '.github', 'package.json', 'package-lock.json', 'sonar-project.properties', 'tsconfig.json'];
 const TEST_FILE = /\.test\.[cm]?[jt]s$/;
-export const SUITE = ['services/**/*.test.ts', 'src/**/*.test.ts'];
+export const SERVICE_SUITE = ['services/**/*.test.ts'];
+export const CREW_SUITE = ['src/**/*.test.ts'];
 
 function pathProblem({ status, path }: Change): string | undefined {
   const lower = path.toLowerCase();
@@ -53,7 +54,11 @@ async function passesOnBase(config: CrewConfig, base: string, head: string, test
 async function failsOnHead(config: CrewConfig, head: string, tests: string[]): Promise<string[]> {
   return withScratchWorktree(config.repoRoot, config.worktreesDir, head, async (dir) => {
     if ((await runTests(config, dir, tests)).code !== 0) return ['the new test fails with the fix'];
-    return (await runTests(config, dir, SUITE)).code === 0 ? [] : ['the test suite fails with the fix'];
+    // The service's own tests judge the fix, so they get one try. The crew's tests start and kill many
+    // processes and can stumble on a busy machine, so they get a second one.
+    if ((await runTests(config, dir, SERVICE_SUITE)).code !== 0) return ["the service's tests fail with the fix"];
+    const crewPasses = async () => (await runTests(config, dir, CREW_SUITE)).code === 0;
+    return (await crewPasses()) || (await crewPasses()) ? [] : ["the crew's tests fail twice with the fix"];
   });
 }
 

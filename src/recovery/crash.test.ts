@@ -1,6 +1,6 @@
 /** The crew as a real process, killed hard during every step and before every checkpoint. */
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -16,6 +16,7 @@ import {
   worldPaths,
   type KillPoint,
 } from './standin-world.ts';
+import { removeFolder } from '../state/testing.ts';
 
 const STEPS: Step[] = ['triage', 'reproduce', 'fix', 'verify', 'publish', 'gate', 'record'];
 const POINTS = STEPS.flatMap((step): KillPoint[] => [`${step}:during`, `${step}:after`]);
@@ -63,9 +64,10 @@ async function killAndRestart(at: KillPoint): Promise<void> {
     if (existsSync(paths.orphan)) {
       assert.equal(systemProbe.isAlive(Number(readFileSync(paths.orphan, 'utf8'))), false, 'the orphan still runs');
     }
-    for (const pid of [first.child.pid!, second.child.pid!]) assert.equal(systemProbe.isAlive(pid), false);
+    // Asked of the child handles, not of the pids: Windows gives a pid out again within seconds.
+    for (const { child } of [first, second]) assert.ok(child.exitCode !== null || child.signalCode !== null);
   } finally {
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+    removeFolder(root);
   }
 }
 

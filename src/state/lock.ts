@@ -27,7 +27,9 @@ function parseOwner(text: string): Owner | undefined {
 function isHeld(owner: Owner, probe: ProcessProbe): boolean {
   if (!probe.isAlive(owner.pid)) return false;
   const startTime = probe.startTime(owner.pid);
-  return startTime === undefined || startTime === owner.startTime;
+  // Gone between the two looks, as a short-lived process on a reused pid can be: nobody holds it.
+  if (startTime === undefined) return probe.isAlive(owner.pid);
+  return startTime === owner.startTime;
 }
 
 /** A hard link appears whole or not at all, and fails if the lock exists. */

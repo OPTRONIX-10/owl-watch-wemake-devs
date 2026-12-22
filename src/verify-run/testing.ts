@@ -1,8 +1,9 @@
 /** A run folder written line by line, for tests. */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TestContext } from 'node:test';
+import { removeFolder } from '../state/testing.ts';
 
 export const T0 = Date.parse('2026-01-01T00:00:00.000Z');
 
@@ -17,7 +18,7 @@ export type Line = {
 
 export function runFolder(t: TestContext, lines: Line[], name = 'run'): string {
   const root = mkdtempSync(join(tmpdir(), 'owlwatch-run-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeFolder(root));
   const dir = join(root, name);
   mkdirSync(dir);
   const events = lines.map(({ minute, message, agent = 'owlwatch', kind = 'event', incident, data }) => {

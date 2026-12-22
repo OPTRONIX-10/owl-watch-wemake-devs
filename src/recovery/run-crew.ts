@@ -6,6 +6,7 @@ import { runNight } from '../crew/queue.ts';
 import { readJson, writeJson } from '../state/atomic.ts';
 import { acquireLock, type Lock } from '../state/lock.ts';
 import { reconcile, stopRecordedTirion } from './reconcile.ts';
+import { RESTART_ENV } from './supervisor.ts';
 
 const GRACE_MS = 20 * 60 * 1000;
 const POLL_MS = 5_000;
@@ -89,7 +90,10 @@ function ending(crew: Crew, options: RunOptions): { done: Promise<string>; dispo
 
 async function runLocked(crew: Crew, lock: Lock, options: RunOptions): Promise<void> {
   const stopHeartbeat = crew.log.startHeartbeat();
-  crew.log.write({ agent: 'owlwatch', kind: 'start', message: `started as process ${process.pid}` });
+  const restarted = process.env[RESTART_ENV] === '1';
+  const message = `${restarted ? 'restarted by the supervisor' : 'started'} as process ${process.pid}`;
+  const data = restarted ? { restart: true } : { manual: true };
+  crew.log.write({ agent: 'owlwatch', kind: 'start', message, data });
   if (lock.tookOver) {
     const message = 'took over the lock of a run that did not stop cleanly';
     crew.log.write({ agent: 'owlwatch', kind: 'recovery', message });

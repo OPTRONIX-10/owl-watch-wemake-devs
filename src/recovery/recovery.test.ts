@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, test, type TestContext } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fakeClock } from '../adapters/clock.ts';
 import { testEnv } from '../adapters/env.ts';
-import { exec } from '../adapters/exec.ts';
+import { exec, type Exec } from '../adapters/exec.ts';
+import { createGitHub } from '../adapters/github.ts';
 import { isTransient, patientGitHub, retrying } from '../adapters/retry.ts';
 import { standInGitHub } from '../adapters/standins.ts';
 import type { Crew } from '../crew/context.ts';
@@ -160,6 +162,26 @@ describe('short outages', () => {
     const refused = fakeClock();
     await assert.rejects(retrying('x', () => Promise.reject(new Error('HTTP 401')), { clock: refused, note }));
     assert.deepEqual(refused.slept, []);
+  });
+
+  test('the heartbeat goes on while gh is slow and then down', async (t) => {
+    const { crew } = await setUp(t);
+    const slowFailure = "setTimeout(() => { console.error('HTTP 502'); process.exit(1); }, 300)";
+    const run: Exec = (_command, _args, options) => exec(process.execPath, ['-e', slowFailure], options);
+    const clock = fakeClock();
+    const sleep = async (ms: number) => {
+      await clock.sleep(ms);
+      await delay(100);
+    };
+    const patience = { clock: { now: clock.now, sleep }, note: (message: string) => crew.log.write({ agent: 'owlwatch', message }) };
+    const github = patientGitHub(createGitHub(crew.config.repoRoot, 'main', run), patience);
+    const stopHeartbeat = crew.log.startHeartbeat(50);
+    t.after(stopHeartbeat);
+    await assert.rejects(github.findOpenPr('b'), /HTTP 502/);
+    stopHeartbeat();
+    const beats = logOf(crew).split('\n').filter((line) => line.endsWith('| heartbeat'));
+    // Well over one for each of the calls and waits that the outage was made of.
+    assert.ok(beats.length > clock.slept.length * 2, `${beats.length} heartbeats`);
   });
 
   test('a pull request whose creation answer was lost is not created twice', async () => {

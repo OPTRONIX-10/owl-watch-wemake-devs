@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { ModelRequest } from '@future-agi/omega-core';
 import { fakeClock } from './clock.ts';
+import { removeFolder } from '../state/testing.ts';
 import { tirionEnv } from './env.ts';
 import type { Exec } from './exec.ts';
 import { createGitHub } from './github.ts';
@@ -60,7 +61,7 @@ process.stdin.resume().on('end', () => {
 
 test('the real runner reports the pid and session early and passes only the listed variables', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'owlwatch-tirion-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => removeFolder(dir));
   const bin = join(dir, 'fake.mjs');
   writeFileSync(bin, FAKE_TIRION);
   process.env.SONAR_TOKEN_FOR_TEST = 'secret';

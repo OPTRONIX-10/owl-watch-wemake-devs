@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -10,10 +10,11 @@ import { createLedger } from './ledger.ts';
 import { acquireLock, LockHeldError } from './lock.ts';
 import { openNight, resolveNight } from './night.ts';
 import { isSameProcess, systemProbe, type ProcessProbe } from './process.ts';
+import { removeFolder } from './testing.ts';
 
 function tempDir(t: TestContext): string {
   const dir = mkdtempSync(join(tmpdir(), 'owlwatch-state-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeFolder(dir));
   return dir;
 }
 
@@ -150,6 +151,14 @@ test('a lock held by a running process is refused', (t) => {
   writeOwner(path);
   assert.throws(() => acquireLock(path, probe(true, 'theirs')), LockHeldError);
   assert.throws(() => acquireLock(path, probe(true, undefined)), LockHeldError);
+});
+
+test('a holder that goes while its start time is being read does not hold the lock', (t) => {
+  const path = join(tempDir(t), 'owlwatch.lock');
+  writeOwner(path);
+  let looks = 0;
+  const lock = acquireLock(path, { ...probe(true, undefined), isAlive: () => ++looks === 1 });
+  assert.equal(lock.tookOver, true);
 });
 
 test('a lock whose process is gone, or whose pid was reused, is taken over', (t) => {

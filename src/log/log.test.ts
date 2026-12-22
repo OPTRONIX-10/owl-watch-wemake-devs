@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, renameSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, renameSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -11,10 +11,11 @@ import { loadCursor, readBatch, saveCursor, type Batch, type Cursor } from './cu
 import { fingerprint, parseErrorLine, topRepoFrame } from './fingerprint.ts';
 import { limit, mask, safeValue } from './mask.ts';
 import { createRunLog } from './runlog.ts';
+import { removeFolder } from '../state/testing.ts';
 
 function tempDir(t: TestContext): string {
   const dir = mkdtempSync(join(tmpdir(), 'owlwatch-log-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeFolder(dir));
   return dir;
 }
 

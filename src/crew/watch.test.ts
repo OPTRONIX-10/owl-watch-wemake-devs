@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,6 +10,7 @@ import { assembleCrew } from './assemble.ts';
 import { runNight } from './queue.ts';
 import { logError, setUp } from './testing.ts';
 import { crewConfig } from './config.ts';
+import { removeFolder } from '../state/testing.ts';
 
 async function until(done: () => boolean): Promise<void> {
   const deadline = Date.now() + 10_000;
@@ -50,7 +51,7 @@ test('worktrees must lie outside the checkout', () => {
 
 test('a real night needs the Tirion program and the SonarQube token by name', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'owlwatch-assemble-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeFolder(root));
   writeFileSync(join(root, 'sonar-project.properties'), 'sonar.projectKey=key\n');
   const env = { TIRION_BIN: 'tirion', SONAR_TOKEN: 't', OWLWATCH_WORKTREES: join(root, '..', 'elsewhere') };
   assert.throws(() => assembleCrew(root, { ...env, TIRION_BIN: '' }), /TIRION_BIN/);

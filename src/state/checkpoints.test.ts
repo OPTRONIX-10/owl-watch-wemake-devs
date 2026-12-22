@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -19,6 +19,7 @@ import {
 } from '@future-agi/omega-core';
 import { checkpointSaver, loadCheckpoint, startAttempt } from './checkpoints.ts';
 import { createLedger } from './ledger.ts';
+import { removeFolder } from './testing.ts';
 
 const CHILD_DIR = 'OWLWATCH_CRASH_CHILD_DIR';
 
@@ -72,7 +73,8 @@ async function runUntilKilled(dir: string): Promise<void> {
   delete env.NODE_TEST_CONTEXT;
   const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env, stdio: 'ignore' });
   const exited = new Promise((resolve) => child.once('exit', resolve));
-  const deadline = Date.now() + 20_000;
+  // Generous: under the whole suite's load, starting Node with Omega alone takes seconds.
+  const deadline = Date.now() + 60_000;
   while (!effects(dir).includes('fix')) {
     assert.ok(child.exitCode === null && Date.now() < deadline, 'the child never reached the fix step');
     await delay(20);
@@ -106,7 +108,7 @@ async function crashAndResume(): Promise<void> {
     assert.deepEqual(effects(dir), ['triage', 'fix', 'fix']);
     assert.equal(loadCheckpoint(dir, incidentId)!.checkpoint.phase, 'finished');
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeFolder(dir);
   }
 }
 

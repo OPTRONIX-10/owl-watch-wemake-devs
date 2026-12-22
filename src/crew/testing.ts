@@ -1,5 +1,5 @@
 /** A small repository and a crew of stand-ins around it, for the crew's tests. */
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { TestContext } from 'node:test';
@@ -18,6 +18,7 @@ import type { Crew } from './context.ts';
 import { git } from './worktree.ts';
 import { runIncident } from './workflow.ts';
 import { watch } from './watcher.ts';
+import { removeFolder } from '../state/testing.ts';
 
 const testFile = (name: string, body: string) =>
   `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { total } from './price.ts';\ntest('${name}', () => ${body});\n`;
@@ -56,7 +57,7 @@ let template: Promise<string> | undefined;
 export function templateRepo(): Promise<string> {
   template ??= (async () => {
     const dir = mkdtempSync(join(tmpdir(), 'owlwatch-template-'));
-    process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+    process.on('exit', () => removeFolder(dir));
     await createRepo(dir);
     return dir;
   })();
@@ -88,7 +89,7 @@ export type Setup = { verdicts?: string[]; fix?: typeof honestFix; script?: Scri
 
 export async function setUp(t: TestContext, { verdicts = ['OK'], fix = honestFix, script, message }: Setup = {}) {
   const root = mkdtempSync(join(tmpdir(), 'owlwatch-crew-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => removeFolder(root));
   const repoRoot = join(root, 'repo');
   cpSync(await templateRepo(), repoRoot, { recursive: true });
   const config: CrewConfig = {

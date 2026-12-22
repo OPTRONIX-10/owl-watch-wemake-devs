@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -8,12 +8,15 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { childEnvs, crewArgs, nightPlan, parseOptions, runFolder, runProcesses } from './night.ts';
 import type { ServiceSpec } from './service.ts';
+import { removeFolder } from '../src/state/testing.ts';
 
 const root = resolve('repo');
 
 test('options pass through, and the short night has its own folder, suffix and pace', () => {
   const options = parseOptions(['--hours', '8', '--run-suffix', '-x', '--data', 'd'], root);
-  assert.deepEqual(crewArgs(options, 's.ts'), ['s.ts', '--hours', '8', '--data', resolve(root, 'd'), '--run-suffix', '-x']);
+  assert.deepEqual(crewArgs(options, 's.ts'), ['s.ts', '--hours', '8', '--data', resolve(root, 'd'), '--run-suffix=-x']);
+  assert.deepEqual(parseOptions(['--run-suffix=-x'], root), parseOptions(['--run-suffix', '-x'], root));
+  assert.equal(parseOptions(['--run-suffix', '-x'], root).dataDir, resolve(root, 'data/run-x'));
   const short = parseOptions(['--short'], root);
   assert.equal(short.dataDir, resolve(root, 'data/short'));
   assert.equal(short.suffix, '-plug');
@@ -38,7 +41,7 @@ test('logs go in the data folder, TEMP follows OWLWATCH_TEMP and tokens stay wit
 
 function folder(t: TestContext): string {
   const dir = mkdtempSync(join(tmpdir(), 'owlwatch-night-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  t.after(() => removeFolder(dir));
   return dir;
 }
 

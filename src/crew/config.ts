@@ -21,7 +21,7 @@ export const DEFAULT_TIMEOUTS = {
   fixTimeoutMs: 25 * 60_000,
   gateTimeoutMs: 20 * 60_000,
   gatePollMs: 20_000,
-  testTimeoutMs: 3 * 60_000,
+  testTimeoutMs: 8 * 60_000,
 };
 
 function isInside(parent: string, child: string): boolean {

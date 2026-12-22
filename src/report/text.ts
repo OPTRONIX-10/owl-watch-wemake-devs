@@ -35,8 +35,8 @@ function crashLines({ restarts, resumes }: NightFacts): string[] {
   return [
     ...restarts.map((time) => `- ${iso(time)} the supervisor restarted the crew`),
     ...resumes.map(({ at, incident, step, message }) => {
-      const from = step ? `resumed from ${plain(step)}` : 'step not recorded';
-      return `- ${plain(at)} ${plain(incident ?? '')} ${from}: ${plain(message)}`;
+      const what = step ? `${plain(incident ?? '')} resumed from ${plain(step)}: ` : '';
+      return `- ${plain(at)} ${what}${plain(message)}`;
     }),
   ];
 }

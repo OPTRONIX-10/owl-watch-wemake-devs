@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -7,12 +7,13 @@ import { createLedger, type Incident } from '../state/ledger.ts';
 import { writeJson } from '../state/atomic.ts';
 import { runFolder, T0, type Line } from '../verify-run/testing.ts';
 import { writeReport } from './write.ts';
+import { removeFolder } from '../state/testing.ts';
 
 const at = (minute: number) => new Date(T0 + minute * 60_000).toISOString();
 
 function dataDir(t: TestContext, incidents: Partial<Incident>[]): string {
   const dir = mkdtempSync(join(tmpdir(), 'owlwatch-report-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeFolder(dir));
   for (const incident of incidents) {
     const whole = {
       title: 'TypeError: x',

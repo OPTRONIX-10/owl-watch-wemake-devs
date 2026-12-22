@@ -59,8 +59,10 @@ export async function createWorld(root: string): Promise<void> {
 
 /** Stops the process here for good and says so, for the parent to kill it. */
 function hang(root: string, at: KillPoint): Promise<never> | undefined {
-  if (process.env[KILL_AT] !== at) return undefined;
-  writeFileSync(worldPaths(root).reached, at);
+  const { reached } = worldPaths(root);
+  // Once only: a supervisor's restart inherits the setting and must get past it.
+  if (process.env[KILL_AT] !== at || existsSync(reached)) return undefined;
+  writeFileSync(reached, at);
   return new Promise<never>(() => setInterval(() => {}, 1_000));
 }
 

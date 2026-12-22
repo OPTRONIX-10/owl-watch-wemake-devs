@@ -5,6 +5,7 @@
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { createRunLog } from '../src/log/runlog.ts';
+import { parseOptions as parseCrewOptions } from '../src/recovery/options.ts';
 import { writeReport } from '../src/report/write.ts';
 import { readJson } from '../src/state/atomic.ts';
 import type { NightRecord } from '../src/state/night.ts';
@@ -18,22 +19,33 @@ export type NightOptions = { hours?: string; dataDir: string; suffix: string; sh
 const SHORT = { dataDir: 'data/short', suffix: '-plug', bugGapMinutes: '2' };
 const VALUE_FLAGS = new Set(['--hours', '--data', '--run-suffix']);
 
-/** Parsed by hand because a suffix such as `-plug` starts with a dash. */
-export function parseOptions(argv: string[], repoRoot: string): NightOptions {
+/** Parsed by hand because a suffix such as `-plug` starts with a dash. Takes `--flag value` and `--flag=value`. */
+function readFlags(argv: string[]): { values: Map<string, string>; short: boolean } {
   const values = new Map<string, string>();
   let short = false;
   for (let index = 0; index < argv.length; index += 1) {
-    const flag = argv[index]!;
-    if (flag === '--short') short = true;
-    else if (VALUE_FLAGS.has(flag) && argv[index + 1] !== undefined) values.set(flag, argv[++index]!);
-    else throw new Error(`Unknown or incomplete option: ${flag}`);
+    const argument = argv[index]!;
+    if (argument === '--short') {
+      short = true;
+      continue;
+    }
+    const equals = argument.indexOf('=');
+    const flag = equals < 0 ? argument : argument.slice(0, equals);
+    const value = equals < 0 ? argv[++index] : argument.slice(equals + 1);
+    if (!VALUE_FLAGS.has(flag) || value === undefined) throw new Error(`Unknown or incomplete option: ${argument}`);
+    values.set(flag, value);
   }
-  const hours = values.get('--hours');
-  if (hours !== undefined && !(Number(hours) > 0)) throw new Error('--hours must be a number above zero');
-  const suffix = values.get('--run-suffix') ?? (short ? SHORT.suffix : '');
-  if (!/^[\w-]*$/.test(suffix)) throw new Error('--run-suffix may hold letters, digits, - and _ only');
-  const dataDir = resolve(repoRoot, values.get('--data') ?? (short ? SHORT.dataDir : 'data'));
-  return { hours, dataDir, suffix, short };
+  return { values, short };
+}
+
+/** The crew's own parser decides what is allowed and where the data goes, so the two cannot disagree. */
+export function parseOptions(argv: string[], repoRoot: string): NightOptions {
+  const { values, short } = readFlags(argv);
+  if (short && !values.has('--run-suffix')) values.set('--run-suffix', SHORT.suffix);
+  if (short && !values.has('--data')) values.set('--data', SHORT.dataDir);
+  const crewFlags = [...values].map(([flag, value]) => `${flag}=${value}`);
+  const { dataDir, runSuffix } = parseCrewOptions(crewFlags, repoRoot);
+  return { hours: values.get('--hours'), dataDir, suffix: runSuffix, short };
 }
 
 /** Every child gets the same folders; only the crew gets the tokens. */
@@ -52,7 +64,7 @@ export function childEnvs(options: NightOptions, source: Env): { service: Env; c
 }
 
 export function crewArgs({ hours, dataDir, suffix }: NightOptions, script: string): string[] {
-  return [script, ...(hours ? ['--hours', hours] : []), '--data', dataDir, ...(suffix ? ['--run-suffix', suffix] : [])];
+  return [script, ...(hours ? ['--hours', hours] : []), '--data', dataDir, ...(suffix ? [`--run-suffix=${suffix}`] : [])];
 }
 
 /** The run folder of the night the crew opened, or undefined if it has not written one since `since`. */

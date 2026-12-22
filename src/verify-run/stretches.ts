@@ -21,7 +21,7 @@ export const durationOf = ({ start, end }: Span): number => end - start;
 /** The launcher's lines do not show that the crew was watching. */
 export const crewEvents = (events: LogEvent[]): LogEvent[] => events.filter((event) => event.agent !== 'launcher');
 
-const announcesRestart = ({ agent, message }: LogEvent) => agent === 'supervisor' && /restart/i.test(message);
+const announcesRestart = ({ agent, message }: LogEvent) => agent === 'supervisor' && /\brestart(?:ing\b| \d+ of )/i.test(message);
 
 /**
  * A start counts as the supervisor's only when the log says so: in the start's own data, or by a
