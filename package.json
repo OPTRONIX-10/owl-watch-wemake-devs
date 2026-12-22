@@ -1,0 +1,28 @@
+{
+  "name": "owlwatch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A crew of Omega agents that watches a service's logs overnight.",
+  "license": "MIT",
+  "author": "K S Abhishek",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"services/**/*.test.ts\"",
+    "test:coverage": "node -e \"require('node:fs').mkdirSync('coverage', { recursive: true })\" && node --test --experimental-test-coverage --test-coverage-exclude=\"**/*.test.ts\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"services/**/*.test.ts\"",
+    "traffic": "node --env-file-if-exists=.env services/traffic/main.ts",
+    "pawmart": "node --env-file-if-exists=.env services/pawmart/main.ts"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0",
+    "@future-agi/omega-memory": "1.9.0",
+    "@future-agi/omega-sdk": "1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.0"
+  }
+}
