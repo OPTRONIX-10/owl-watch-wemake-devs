@@ -1,0 +1,33 @@
+Owlwatch morning report, night 2026-12-23-plug
+Hours watched: 0 h 12 min
+Incidents: 2
+
+Incidents
+- inc-6e3d76b661fc (medium): ready, 3 error line(s)
+  TypeError: Cannot read properties of undefined (reading <value>) (quoteShipping services/pawmart/shipping.ts)
+  PR: https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/6
+- inc-c8966e1902d1 (medium): unfinished at step verify, 1 error line(s)
+  Error: stock for bird-seed fell to -<n> (reserveStock services/pawmart/orders.ts)
+  PR: none
+
+Gate rejections: 0
+None.
+
+Crew restarts: 1
+- 2026-12-23T09:38:43.327Z the supervisor restarted the crew
+- 2026-12-23T09:38:39.967Z the crew ended unexpectedly with exit 4294967295: restart 1 of 10 in 1 s
+- 2026-12-23T09:38:43.455Z took over the lock of a run that did not stop cleanly
+- 2026-12-23T09:38:43.540Z Tirion process 2284 of the interrupted run is already gone
+- 2026-12-23T09:38:44.721Z inc-6e3d76b661fc resumed from fix: interrupted during fix; reusing the saved triage note; reusing the reproduce commit dfd0c4f63848934633f001795a09bcad53db5ba5; no branch on GitHub yet; resuming from checkpoint workflow_checkpoint_429b4ffe-f464-4fda-8c1f-91887a69ad4d as inc-6e3d76b661fc-r2
+
+What went wrong
+- inc-c8966e1902d1: not finished, stopped at verify
+- 2026-12-23T09:38:43.327Z the supervisor restarted the crew
+- 2026-12-23T09:38:39.967Z the crew ended unexpectedly with exit 4294967295: restart 1 of 10 in 1 s
+- 2026-12-23T09:38:43.455Z took over the lock of a run that did not stop cleanly
+- 2026-12-23T09:38:43.540Z Tirion process 2284 of the interrupted run is already gone
+- 2026-12-23T09:38:44.721Z inc-6e3d76b661fc resumed from fix: interrupted during fix; reusing the saved triage note; reusing the reproduce commit dfd0c4f63848934633f001795a09bcad53db5ba5; no branch on GitHub yet; resuming from checkpoint workflow_checkpoint_429b4ffe-f464-4fda-8c1f-91887a69ad4d as inc-6e3d76b661fc-r2
+
+Needs you
+1. Review https://github.com/OPTRONIX-10/owl-watch-wemake-devs/pull/6 for inc-6e3d76b661fc (medium)
+2. Check inc-c8966e1902d1 (medium): it did not finish (step verify)
