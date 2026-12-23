@@ -28,7 +28,10 @@ npm run doctor                      # checks everything a night needs
 npm run night -- --hours 8          # doctor, then PawMart, traffic and the crew; Ctrl+C stops all
 npm run night:short                 # suffix -plug, a bug-triggering visit about every 2 minutes
 npm run verify-run runs/<date>      # how long it ran unattended, from the run log alone
+npm run comic -- <YYYY-MM-DD>       # draws runs/<date>/morning.html for a finished night
 ```
+
+A night also writes `morning.html`, a one-page comic of the same facts. Tirion writes only its captions.
 
 A night keeps its state in `data/`. With `--run-suffix <text>` it uses `data/run<text>` instead, and
 `night:short` uses `data/run-plug`.

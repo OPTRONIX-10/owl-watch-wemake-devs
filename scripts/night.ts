@@ -6,8 +6,11 @@ import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { createRunLog } from '../src/log/runlog.ts';
 import { parseOptions as parseCrewOptions } from '../src/recovery/options.ts';
+import { realCaptioner, writeComic } from '../src/report/comic/write.ts';
+import type { Captioner } from '../src/report/comic/captions.ts';
 import { writeReport } from '../src/report/write.ts';
 import { readJson } from '../src/state/atomic.ts';
+import { createBudget } from '../src/state/budget.ts';
 import type { NightRecord } from '../src/state/night.ts';
 import { doctor, realDeps } from './doctor.ts';
 import { startService, type Note, type ServiceSpec } from './service.ts';
@@ -94,6 +97,31 @@ export function morningReport(repoRoot: string, options: NightOptions, since: nu
   note("morning report written: morning.txt in tonight's folder under runs/");
 }
 
+/** After the text report. A comic that cannot be drawn is noted and does not change how the night ended. */
+export async function morningComic(
+  repoRoot: string,
+  options: NightOptions,
+  since: number,
+  note: Note,
+  captioner?: Captioner,
+): Promise<void> {
+  const dir = runFolder(repoRoot, options, since);
+  if (!dir || !existsSync(dir)) return;
+  try {
+    await writeComic({ runDir: dir, dataDir: options.dataDir, after: false, captioner });
+    note("morning comic written: morning.html in tonight's folder under runs/");
+  } catch {
+    note('the morning comic could not be written; morning.txt has the report', true);
+  }
+}
+
+/** The comic's one model call comes out of the night's budget of thinking calls. */
+function nightCaptioner({ dataDir }: NightOptions): Captioner | undefined {
+  const night = readJson<NightRecord>(join(dataDir, 'night.json'));
+  if (!night) return undefined;
+  return realCaptioner(process.env, () => createBudget(dataDir, night.date).take('thinkingCalls', 'comic'));
+}
+
 export type Plan = { services: ServiceSpec[]; crew: ServiceSpec };
 
 /** Runs until the crew ends or `stop` aborts. Services are restarted; the crew is the supervisor's job. */
@@ -157,6 +185,7 @@ async function main(repoRoot: string): Promise<number> {
   console.log(banner(options));
   const code = await runProcesses(nightPlan(repoRoot, options, process.env), note, stopOnSignals());
   morningReport(repoRoot, options, since, note);
+  await morningComic(repoRoot, options, since, note, nightCaptioner(options));
   return code;
 }
 

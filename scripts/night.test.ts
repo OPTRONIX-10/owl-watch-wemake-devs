@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { childEnvs, crewArgs, morningReport, nightPlan, parseOptions, runFolder, runProcesses } from './night.ts';
+import { childEnvs, crewArgs, morningComic, morningReport, nightPlan, parseOptions, runFolder, runProcesses } from './night.ts';
 import type { ServiceSpec } from './service.ts';
 import { removeFolder } from '../src/state/testing.ts';
 
@@ -135,6 +135,22 @@ test('the run folder is only that of a night the crew wrote since the launcher b
   writeFileSync(join(dataDir, 'night.json'), JSON.stringify({ date: '2026-01-01', lastSeenAt: '2026-01-01T00:00:00Z' }));
   assert.equal(runFolder(root, options, 0), join(root, 'runs', '2026-01-01-plug'));
   assert.equal(runFolder(root, options, Date.now()), undefined);
+});
+
+test('a night that ends gets its comic, and a failure to draw it is only noted', async (t) => {
+  const repoRoot = folder(t);
+  const options = { dataDir: folder(t), suffix: '', short: false };
+  writeFileSync(join(options.dataDir, 'night.json'), JSON.stringify({ date: 'marker', lastSeenAt: '2026-01-01T00:00:00Z' }));
+  const dir = join(repoRoot, 'runs', 'marker');
+  mkdirSync(dir, { recursive: true });
+  const notes: [string, boolean | undefined][] = [];
+  const note = (message: string, trouble?: boolean) => void notes.push([message, trouble]);
+  await morningComic(repoRoot, options, 0, note);
+  assert.match(read(join(dir, 'morning.html')), /Drawn when the night ended/);
+  rmSync(join(dir, 'morning.html'));
+  mkdirSync(join(dir, 'morning.html'));
+  await morningComic(repoRoot, options, 0, note);
+  assert.deepEqual(notes.map(([, trouble]) => trouble), [undefined, true]);
 });
 
 test('the morning report lines repeat nothing read from the night record', (t) => {

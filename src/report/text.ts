@@ -7,7 +7,7 @@ import { plain } from './plain.ts';
 const OUTCOME_ORDER = ['needs-human', 'ready', 'unfinished'];
 
 /** Severity first (unknown last), then what is blocked on a person, then how often the error came. */
-function byUrgency(a: IncidentFacts, b: IncidentFacts): number {
+export function byUrgency(a: IncidentFacts, b: IncidentFacts): number {
   const rank = ({ severity }: IncidentFacts) => (severity ? SEVERITIES.indexOf(severity) : SEVERITIES.length);
   return rank(a) - rank(b) || OUTCOME_ORDER.indexOf(a.outcome) - OUTCOME_ORDER.indexOf(b.outcome) || b.errors - a.errors;
 }

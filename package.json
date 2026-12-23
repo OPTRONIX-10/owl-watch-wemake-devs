@@ -20,7 +20,8 @@
     "traffic": "node --env-file-if-exists=.env services/traffic/main.ts",
     "pawmart": "node --env-file-if-exists=.env services/pawmart/main.ts",
     "crew": "node --env-file-if-exists=.env scripts/supervise.ts",
-    "demo:plug": "node scripts/demo-plug.ts"
+    "demo:plug": "node scripts/demo-plug.ts",
+    "comic": "node --env-file-if-exists=.env scripts/comic.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0",

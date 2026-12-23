@@ -59,7 +59,7 @@ function incidentFacts(incident: Incident, since: number): IncidentFacts {
 }
 
 /** The ledger outlives a night, so only incidents this night touched are reported. */
-function incidentsOfNight(dataDir: string, events: LogEvent[]): IncidentFacts[] {
+export function incidentsOfNight(dataDir: string, events: LogEvent[]): IncidentFacts[] {
   const logged = new Set(events.map((event) => event.incident));
   const since = events[0]?.time ?? Number.POSITIVE_INFINITY;
   return createLedger(dataDir)
@@ -76,7 +76,7 @@ function resumeOf({ at, incident, message, data }: LogEvent): Resume {
 const isServiceTrouble = ({ agent, data }: LogEvent) => agent === 'launcher' && data?.trouble === true;
 const isWait = ({ agent, message }: LogEvent) => agent === 'owlwatch' && /^Tirion [\w-]+: waiting/.test(message);
 
-function logProblems({ json, text }: ReturnType<typeof readRun>): string[] {
+export function logProblems({ json, text }: ReturnType<typeof readRun>): string[] {
   const problems: string[] = [];
   if (!json) problems.push('events.jsonl is missing');
   if (!text) problems.push('night-shift.log is missing');
@@ -85,19 +85,26 @@ function logProblems({ json, text }: ReturnType<typeof readRun>): string[] {
   return problems;
 }
 
-export function gatherFacts(runDir: string, dataDir: string): NightFacts {
-  const files = readRun(runDir);
-  const events = files.json?.events ?? [];
+/** What the events alone show. */
+export function eventFacts(events: LogEvent[]) {
   const { stretches, restarts, gaps } = timeline(events);
   return {
-    night: basename(runDir),
     watchedMs: stretches.reduce((total, stretch) => total + durationOf(stretch), 0),
-    incidents: incidentsOfNight(dataDir, events),
     restarts,
     resumes: events.filter((event) => event.kind === 'recovery').map(resumeOf),
     serviceTrouble: events.filter(isServiceTrouble),
     waits: events.filter(isWait),
     gaps,
+  };
+}
+
+export function gatherFacts(runDir: string, dataDir: string): NightFacts {
+  const files = readRun(runDir);
+  const events = files.json?.events ?? [];
+  return {
+    night: basename(runDir),
+    ...eventFacts(events),
+    incidents: incidentsOfNight(dataDir, events),
     problems: logProblems(files),
   };
 }
