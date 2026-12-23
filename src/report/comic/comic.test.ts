@@ -79,6 +79,26 @@ test('the same function in two incidents is called the same bug found twice', as
   assert.doesNotMatch(apart, /same bug/);
 });
 
+const drawings = (html: string) => [...html.matchAll(/<svg class="villain"[\s\S]*?<\/svg>/g)].map((found) => found[0]);
+const sounds = (html: string) => [...html.matchAll(/<p class="sfx boom">([^<]*)<\/p>/g)].map((found) => found[1]);
+
+test('the same bug found twice is the same villain, the second time in disguise', async (t) => {
+  const [first, second] = drawings(await draw(t, two()));
+  assert.doesNotMatch(first!, /class="disguise"|moustache/);
+  assert.match(second!, /class="disguise"/);
+  assert.match(second!, /in a hat and a false moustache/);
+  const bare = (svg: string) => svg.replace(/<g class="disguise">.*?<\/g>/, '').replace(/aria-label="[^"]*"/, '');
+  assert.equal(bare(second!), bare(first!));
+});
+
+test('different bugs are different villains, and each has its own sound word', async (t) => {
+  const titles = [STOCK('cat-wand'), 'TypeError: x (quoteShipping services/pawmart/shipping.ts)', 'TypeError: x (describeOrder services/pawmart/orders.ts)', 'Error: x (other services/a.ts)'];
+  const html = await draw(t, night(...titles.map((title, n) => readyIncident(n + 1, `inc-${n}`, title, n + 1))));
+  assert.deepEqual(sounds(html), ['SNATCH!', 'POOF!', 'BOO!', 'ZAP!']);
+  assert.equal(new Set(drawings(html)).size, 4);
+  assert.doesNotMatch(html, /class="disguise"/);
+});
+
 test('What went wrong is always there', async (t) => {
   const html = await draw(t, night());
   assert.match(html, /What went wrong<\/h2>[\s\S]*<li>Nothing I know of\.<\/li>/);
@@ -182,6 +202,7 @@ test('severity comes from the ledger and only morning.html is written', async (t
   const before = files.map((name) => readFileSync(join(runDir, name), 'utf8'));
   const html = readFileSync(await writeComic({ runDir, dataDir, after: false }), 'utf8');
   assert.match(html, /inc-a \(critical/);
+  assert.match(html, /night-watch owl sitting on the shop roof/);
   assert.match(html, /Drawn when the night ended/);
   assert.deepEqual(files.map((name) => readFileSync(join(runDir, name), 'utf8')), before);
   assert.deepEqual(readdirSync(runDir).sort(), [...files, 'morning.html'].sort());

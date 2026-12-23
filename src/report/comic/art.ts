@@ -1,4 +1,4 @@
-/** Inline drawings: one owl in a night-watch cap, and a villain for each incident panel. */
+/** Inline drawings: one owl in a night-watch cap, a villain for each incident panel and the night over the shop. */
 export type Pose = 'watching' | 'alarm' | 'proud' | 'sorry' | 'crash' | 'asking';
 
 const INK = '#161320';
@@ -34,8 +34,8 @@ const OWL_ALT: Record<Pose, string> = {
   asking: 'The night-watch owl raising a wing to ask you something',
 };
 
-export function owl(pose: Pose): string {
-  const body = [
+function owlBody(pose: Pose): string {
+  return [
     `<ellipse cx="60" cy="84" rx="40" ry="46" fill="#8a5a36" stroke="${INK}" stroke-width="4"/>`,
     '<ellipse cx="60" cy="98" rx="24" ry="28" fill="#f6e8c8"/>',
     `<path d="${WINGS[pose]}" fill="none" stroke="#5d3a22" stroke-width="11" stroke-linecap="round"/>`,
@@ -48,7 +48,13 @@ export function owl(pose: Pose): string {
     `<circle cx="108" cy="38" r="7" fill="#f4bc1c" stroke="${INK}" stroke-width="3"/>`,
     `<path d="M44 130v8M76 130v8" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`,
   ].join('');
-  return svg(OWL_ALT[pose], '0 0 120 142', body, 'owl');
+}
+
+const STARTLE = `<path d="M3 14l15 11M1 40l17 3M22 2l6 13" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+
+export function owl(pose: Pose, startled = false): string {
+  const body = `${owlBody(pose)}${startled ? STARTLE : ''}`;
+  return svg(OWL_ALT[pose], '0 0 120 142', body, startled ? 'owl reacting' : 'owl');
 }
 
 const face = (y: number) =>
@@ -63,8 +69,59 @@ const VILLAINS = [
   { fill: '#2b6c99', shape: 'M30 24h60l20 30-10 14 14 40-30-10-24 22-24-22-30 10 14-40-10-14z', alt: 'a blue many-cornered brute' },
 ];
 
-export function villain(index: number): string {
-  const { fill, shape, alt } = VILLAINS[index % VILLAINS.length]!;
-  const body = `<path d="${shape}" fill="${fill}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>${face(62)}`;
-  return svg(`The bug, drawn as ${alt}`, '0 0 120 128', body, 'villain');
+/** A point around the middle of the villain's drawing. */
+function around(radius: number, turn: number): string {
+  const angle = turn * 2 * Math.PI;
+  return `${(60 + radius * Math.cos(angle)).toFixed(1)} ${(64 + radius * Math.sin(angle)).toFixed(1)}`;
+}
+
+const SPIKES = Array.from({ length: 28 }, (_, i) => around(i % 2 ? 66 : 92, i / 28)).join('L');
+
+/** Rings of dots that grow towards the edge, like cheap print. */
+const DOTS = [44, 55, 66]
+  .flatMap((radius, ring) =>
+    Array.from({ length: 20 + ring * 6 }, (_, i) => {
+      const [cx, cy] = around(radius, i / (20 + ring * 6)).split(' ');
+      return `<circle cx="${cx}" cy="${cy}" r="${1.6 + ring * 0.8}"/>`;
+    }),
+  )
+  .join('');
+
+const BURST = `<path d="M${SPIKES}z" fill="#f4bc1c" stroke="${INK}" stroke-width="3"/><g fill="#e2622a">${DOTS}</g>`;
+
+const DISGUISE = [
+  `<path d="M38 40l4-30q18-8 36 0l4 30z" fill="#4a4038" stroke="${INK}" stroke-width="4"/>`,
+  '<path d="M41 30h38" stroke="#fbf2dc" stroke-width="7"/>',
+  `<ellipse cx="60" cy="41" rx="40" ry="6" fill="#4a4038" stroke="${INK}" stroke-width="4"/>`,
+  `<path d="M60 74q-14-10-22 2-6 6-14-2 4 18 20 15 10-2 16-9 6 7 16 9 16 3 20-15-8 8-14 2-8-12-22-2z" fill="${INK}" stroke="#fff8e6" stroke-width="2"/>`,
+].join('');
+
+export function villain(look: number, disguised = false): string {
+  const { fill, shape, alt } = VILLAINS[look % VILLAINS.length]!;
+  const figure = `<path d="${shape}" fill="${fill}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>${face(62)}`;
+  const costume = disguised ? `<g class="disguise">${DISGUISE}</g>` : '';
+  const worn = disguised ? ', again, in a hat and a false moustache' : '';
+  return svg(`The bug, drawn as ${alt}${worn}`, '-34 -30 188 188', `${BURST}${figure}${costume}`, 'villain');
+}
+
+const star = ([x, y, r]: number[]) =>
+  `<path d="M${x} ${y! - r!}q0 ${r} ${r} ${r}q-${r} 0-${r} ${r}q0-${r}-${r}-${r}q${r} 0 ${r}-${r}z"/>`;
+
+const STARS = [[24, 30, 9], [62, 70, 5], [96, 22, 6], [236, 26, 7], [306, 92, 8], [28, 108, 6], [214, 66, 4], [318, 24, 5]]
+  .map(star)
+  .join('');
+
+/** The night over the shop, with the owl on the ridge of the roof. */
+export function nightSky(): string {
+  const body = [
+    '<rect width="340" height="220" rx="10" fill="#1d2b5c"/>',
+    `<g fill="#fbf2dc">${STARS}</g>`,
+    '<path d="M282 22a32 32 0 1 0 30 46a26 26 0 0 1-30-46z" fill="#f4bc1c"/>',
+    `<path d="M62 180h216v40H62z" fill="#fbf2dc" stroke="${INK}" stroke-width="4"/>`,
+    `<path d="M30 184L118 134h104l88 50z" fill="#b8281a" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`,
+    `<path d="M84 192h40v28H84zM216 192h40v28h-40z" fill="#f4bc1c" stroke="${INK}" stroke-width="3"/>`,
+    `<path d="M152 188h36v32h-36z" fill="#8a5a36" stroke="${INK}" stroke-width="3"/>`,
+    `<g transform="translate(116 38) scale(.9)">${owlBody('watching')}</g>`,
+  ].join('');
+  return svg('A night sky with a moon and stars, and the night-watch owl sitting on the shop roof', '0 0 340 220', body, 'sky');
 }

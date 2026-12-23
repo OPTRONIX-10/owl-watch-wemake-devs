@@ -1,5 +1,5 @@
 /** The story as one self-contained HTML page. Everything that is not this file's own markup is escaped. */
-import { owl, villain } from './art.ts';
+import { nightSky, owl, villain } from './art.ts';
 import { githubPr, type ComicFacts } from './facts.ts';
 import { ist, istDate, prNumber, type Need, type Panel, type Sketch, type Story } from './story.ts';
 import { STYLE } from './style.ts';
@@ -36,7 +36,7 @@ function masthead({ date, title }: Story, captions: Map<string, string>): string
   ].join('');
   const own = captions.get(title.key);
   const aside = own && own !== title.plain ? bubble(captions, title) : '';
-  return panel('masthead', `Title panel. ${title.result}`, `${owl('watching')}<div class="grow">${words}${aside}</div>`);
+  return panel('masthead', `Title panel. ${title.result}`, `${nightSky()}<div class="grow">${words}${aside}</div>`);
 }
 
 const WIDTHS = ['w7', 'w5', 'w5', 'w7'];
@@ -48,7 +48,9 @@ function incidentPanel(sketch: Sketch, index: number, alone: boolean, captions: 
   const pose = incident.outcome === 'ready' ? cheer : 'asking';
   const body = [
     `<h2>${escapeHtml(sketch.villain)}</h2>`,
-    `<div class="scene">${villain(index)}${bubble(captions, sketch)}${owl(pose)}</div>`,
+    paragraph(sketch.sound, 'sfx boom'),
+    `<div class="scene act">${villain(sketch.look, sketch.disguised)}${owl(pose, true)}</div>`,
+    bubble(captions, sketch),
     paragraph(sketch.shopper, 'when'),
     paragraph(sketch.did),
     paragraph(sketch.time),

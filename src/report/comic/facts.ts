@@ -10,10 +10,13 @@ const INCIDENT_ID = /^inc-[a-z0-9-]+$/;
 const PR_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/;
 const PUSHED = /^pushed \S+ to (\S+)$/;
 const VERDICT = /^quality gate (\S+) for (\S+)$/;
-const FRAME = /\((\S+) (\S+\.[cm]?[jt]s)\)$/;
+// No part of the pattern can run past a parenthesis or a space, so matching stays linear.
+const FRAME = /\(([^\s()]+) ([^\s()]+)\)$/;
+const SOURCE_FILE = /\.[cm]?[jt]s$/;
 const NEW = /^new incident: /;
 const READY = /^handoff to reporter: ready/;
-const REPORT_LINE = /^- (inc-[a-z0-9-]+) \((\w+)(?: unknown)?\): [^\n]*?, (\d+) error line/gm;
+const REPORT_HEAD = /^- (inc-[a-z0-9-]+) \((\w+)(?: unknown)?\): /;
+const REPORT_COUNT = /, (\d+) error line/;
 
 export type Frame = { func: string; file: string };
 
@@ -88,12 +91,19 @@ function rejectionsOf(verdicts: Verdict[], ledger: IncidentFacts | undefined): I
 
 type Reported = { severity?: Severity; errors: number };
 
-function fromReport(text: string): Map<string, Reported> {
-  const found = [...text.matchAll(REPORT_LINE)].map(([, id, severity, errors]) => {
-    const known = SEVERITIES.find((value) => value === severity);
-    return [id!, { severity: known, errors: Number(errors) }] as const;
-  });
-  return new Map(found);
+function reportLine(line: string): [string, Reported][] {
+  const head = REPORT_HEAD.exec(line);
+  const count = head && REPORT_COUNT.exec(line.slice(head[0].length));
+  if (!head || !count) return [];
+  const severity = SEVERITIES.find((value) => value === head[2]);
+  return [[head[1]!, { severity, errors: Number(count[1]) }]];
+}
+
+const fromReport = (text: string): Map<string, Reported> => new Map(text.split('\n').flatMap(reportLine));
+
+function frameOf(title: string): Frame | undefined {
+  const [, func, file] = FRAME.exec(title) ?? [];
+  return func && file && SOURCE_FILE.test(file) ? { func, file } : undefined;
 }
 
 type Sources = { logged: LoggedIncident; events: LogEvent[]; ledger?: IncidentFacts; reported?: Reported };
@@ -101,7 +111,7 @@ type Sources = { logged: LoggedIncident; events: LogEvent[]; ledger?: IncidentFa
 function incidentOf({ logged, events, ledger, reported }: Sources): ComicIncident {
   const alarm = events.find((event) => event.agent === 'watcher' && NEW.test(event.message));
   const title = plain(alarm?.message.replace(NEW, '') ?? ledger?.title ?? 'an error this log does not describe');
-  const frame = FRAME.exec(title);
+  const frame = frameOf(title);
   const ready = logged.outcome === 'ready' ? events.findLast((event) => READY.test(event.message)) : undefined;
   const verdicts = verdictsOf(events);
   const pushed = last(events.map((event) => githubPr(PUSHED.exec(event.message)?.[1])));
@@ -116,7 +126,7 @@ function incidentOf({ logged, events, ledger, reported }: Sources): ComicInciden
     prUrl: pushed ?? githubPr(ledger?.prUrl),
     reasons: reasons.map((reason) => plain(reason)),
     rejections: rejectionsOf(verdicts, ledger),
-    ...(frame && { frame: { func: frame[1]!, file: frame[2]! } }),
+    ...(frame && { frame }),
     alarmAt: alarm?.time,
     readyAt: ready?.time,
     firstAt: events[0]!.time,

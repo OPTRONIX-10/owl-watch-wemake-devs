@@ -12,7 +12,19 @@ const MAX_NEEDS = 12;
 /** What a caption belongs to. It may repeat only the numbers in `facts` and claim only `statuses`. */
 export type Panel = { key: string; facts: string[]; statuses: string[]; plain: string };
 
-export type Sketch = Panel & { villain: string; shopper: string; did: string; time: string; incident: ComicIncident };
+export type Sketch = Panel & {
+  villain: string;
+  shopper: string;
+  did: string;
+  time: string;
+  incident: ComicIncident;
+  /** The big word over the drawing. */
+  sound: string;
+  /** Which villain to draw: one for each different bug. */
+  look: number;
+  /** The same bug as an earlier panel, so the same villain in a hat and false moustache. */
+  disguised: boolean;
+};
 
 export type Need = { text: string; url?: string };
 
@@ -45,51 +57,56 @@ const count = (number: number, one: string, many = `${one}s`) => `${number} ${nu
 
 export const prNumber = (url: string): string => `#${url.slice(url.lastIndexOf('/') + 1)}`;
 
-type Kind = { villain: string; matches: RegExp; caption: string; shopper: (found: RegExpExecArray) => string };
+type Kind = { villain: string; sound: string; matches: RegExp; caption: string; shopper: (found: RegExpExecArray) => string };
 
 const KINDS: Kind[] = [
   {
     villain: 'The Stock Snatcher',
+    sound: 'SNATCH!',
     matches: /stock for (\S+) fell/,
     caption: 'Hoo took one too many? The owl would like a word.',
     shopper: ([, item]) => `An order for ${item} asked for more than the shop had, and failed with an error.`,
   },
   {
     villain: 'The Postage Phantom',
+    sound: 'POOF!',
     matches: /quoteShipping|shipping\./i,
     caption: 'A parcel with no price tag? Something spooky in the post.',
     shopper: () => 'A shopper asking for a shipping price got an error instead of a price.',
   },
   {
     villain: 'The Lost-Order Ghost',
+    sound: 'BOO!',
     matches: /describeOrder/,
     caption: 'An order went missing, so the owl went looking.',
     shopper: () => 'A shopper looking up an order got an error instead of the order.',
   },
   {
     villain: 'The Coupon Gremlin',
+    sound: 'SNIP!',
     matches: /coupon|discount/i,
     caption: 'Snip, snip, oh dear. The coupon bit back.',
     shopper: () => 'A shopper using a coupon got an error.',
   },
   {
     villain: 'The Cart Muncher',
+    sound: 'CHOMP!',
     matches: /cart/i,
     caption: 'Something was nibbling the shopping cart.',
     shopper: () => 'A shopper using the cart got an error.',
   },
 ];
 
-type Villain = { villain: string; shopper: string; caption: string };
+type Villain = { villain: string; sound: string; shopper: string; caption: string };
 
 function villainOf({ title, frame }: ComicIncident): Villain {
   for (const kind of KINDS) {
     const found = kind.matches.exec(title);
-    if (found) return { villain: kind.villain, shopper: kind.shopper(found), caption: kind.caption };
+    if (found) return { villain: kind.villain, sound: kind.sound, shopper: kind.shopper(found), caption: kind.caption };
   }
   const where = frame ? ` in ${frame.func}` : '';
   const shopper = `A shopper's request hit an error${where}.`;
-  return { villain: 'The Nameless Glitch', shopper, caption: 'Hoo goes there? A bug with no name rang the bell.' };
+  return { villain: 'The Nameless Glitch', sound: 'ZAP!', shopper, caption: 'Hoo goes there? A bug with no name rang the bell.' };
 }
 
 function fixWork({ reproduced, fixed }: ComicIncident['did']): string {
@@ -115,8 +132,10 @@ const STUCK_CAPTIONS = {
   unfinished: 'This chase is not over yet.',
 };
 
-function sketch(incident: ComicIncident): Sketch {
-  const { villain, shopper, caption } = villainOf(incident);
+type Told = Omit<Sketch, 'look' | 'disguised'>;
+
+function sketch(incident: ComicIncident): Told {
+  const { villain, sound, shopper, caption } = villainOf(incident);
   const did = didOf(incident);
   const time = timeOf(incident);
   const ready = incident.outcome === 'ready' ? ['ready'] : [];
@@ -124,6 +143,7 @@ function sketch(incident: ComicIncident): Sketch {
   return {
     key: incident.id,
     villain,
+    sound,
     shopper,
     did,
     time,
@@ -134,9 +154,23 @@ function sketch(incident: ComicIncident): Sketch {
   };
 }
 
+/** The same bug found twice is the same villain, the later time in disguise. */
+function costumed(told: Told[]): Sketch[] {
+  const groups = sameBug(told.map(({ incident }) => incident));
+  const originals = told.map((one) => {
+    const first = groups.find((group) => group.includes(one.incident))?.[0];
+    return told.find(({ incident }) => incident === first) ?? one;
+  });
+  const bugs = [...new Set(originals)];
+  return told.map((one, index) => {
+    const original = originals[index]!;
+    return { ...one, sound: original.sound, look: bugs.indexOf(original), disguised: original !== one };
+  });
+}
+
 /** A villain seen twice does not get the same line twice. */
 function sketches(incidents: ComicIncident[]): Sketch[] {
-  const drawn = incidents.map(sketch);
+  const drawn = costumed(incidents.map(sketch));
   return drawn.map((one, index) => {
     const seen = drawn.slice(0, index).some((earlier) => earlier.villain === one.villain);
     return seen && one.incident.outcome === 'ready' ? { ...one, plain: 'That face again? The owl has seen it before tonight.' } : one;

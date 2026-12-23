@@ -1,7 +1,8 @@
 # Build prompts for Tirion
 
 Run in order from the repo root. Each ends in a commit made from Tirion's work. Steps 1 to 5 must be
-done before the night run starts. 
+done before the night run starts.
+
 Every prompt starts with: *Read docs/SPEC.md first; its honesty rules outrank everything else. Plan,
 then build. Run the tests and type check before you finish. Do not weaken or skip a test.*
 
@@ -63,6 +64,16 @@ Run after the real night ended, on 23 December 2026. The prompt as sent:
 > Tests
 > Invented number or status replaced; "What went wrong" always present; text from logs escaped (try a script tag and an attribute breakout); KRAK only on a real crash; the same bug found twice is called out; a bad date refused; finished-night files unchanged; works without the ledger; no external requests in the HTML. No test may call the real Tirion or write into this checkout's runs/ or data/.
 > Finish by running `npm run comic -- 2026-12-22` once for real. Do not touch services/pawmart or any pull request.
+
+### 6b. A bolder comic (recorded for the video)
+
+> TASK 6b: make the morning comic look bolder. A small, focused change in src/report/comic only. The facts, wording rules, panel order and small print stay as they are.
+> 1. Turn each incident panel into a drawn scene instead of a row of icons: a halftone burst behind the villain, a bigger villain, and the owl reacting to it. Give each villain a big sound-effect word (for example SNATCH!, POOF!, BOO!) in the existing lettering style, slightly tilted, never covering text.
+> 2. When two incidents are the same bug found twice, draw the same villain both times, the second in an obvious disguise (hat and false moustache), so the picture tells the truth the words tell.
+> 3. Give the title panel a night sky: moon, stars and the shop roof with the owl sitting on it.
+> 4. Fix the SonarQube issue typescript:S8786 at src/report/comic/facts.ts line 13: the regular expression REPORT_LINE can backtrack more than linearly. Simplify it or parse the line in plain code. No suppression.
+> Keep: one self-contained file, inline SVG only, alt text, readable text of 15px or more, no sideways scrolling at 375px, one printed page for the real night. Update or add tests for the disguise and the sound words.
+> Do not run `npm run comic` for real and do not write into runs/; the person driving you will draw the new page. While working run only the comic tests; run the type check and the full suite once at the end.
 
 ## 7. README
 Write the README: what it does, the crew, a diagram, setup, running, the pull-the-plug test in three
