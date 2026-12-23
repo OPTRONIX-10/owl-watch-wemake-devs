@@ -24,7 +24,7 @@ Nothing is merged without you.
 | Triage | Omega agent | Reads the evidence, writes a short incident note (what, since when, impact, suspected file, confidence), picks severity, decides `fix` or `human` | Fixer, or Reporter |
 | Fixer | Tirion, supervised by Omega | Works in a git worktree: writes a failing regression test first, then the smallest fix | Gatekeeper |
 | Gatekeeper | code, no model | Runs the tests itself, pushes, opens a draft PR, waits for SonarQube's verdict on that PR, sends failing issues back to Fixer | Reporter |
-| Reporter | Omega agent | Turns the ledger into the morning comic and a plain-text version | You |
+| Reporter | code, plus an Omega agent for captions | Turns the night's record into `morning.txt` (plain text) and `morning.html` (the comic) | You |
 
 The Watcher and Gatekeeper use no model on purpose: a verdict must not depend on a model's opinion.
 Triage hands work on with Omega's handoff tool (cookbook 45). Fixer is run by Omega's
@@ -62,18 +62,18 @@ One Omega workflow per incident, one checkpoint per step:
 | --- | --- | --- |
 | triage | Is the note saved? | Reuse it, or ask again |
 | reproduce / fix | Is there a commit with trailer `Owlwatch-Step: <incident>/<step>`? | Reuse the commit. Otherwise continue the same Tirion session with `--resume <session id>`; if that fails, reset the worktree and start the step again |
-| publish | Does branch `owlwatch/<incident>` exist on GitHub, and is there an open PR for it? | Reuse them, never open a second |
+| publish | Does branch `owlwatch/<incident><suffix>` (the run suffix, empty on an ordinary night) exist on GitHub, and is there an open PR for it? | Reuse them, never open a second |
 | gate | Nothing to undo | Poll again |
 
 - Other saved state: log cursor (byte offset and file identity), incident ledger, model-call and Tirion-run counts.
   A restart must not reset the nightly budget.
 - A lock file with the process id stops two copies running. A lock whose process is gone is taken over.
 - Any orphaned Tirion process from the previous run is stopped before resuming, only if its saved
-  pid and start time both match.
+  pid and start time both match. On Windows a killed crew's Tirion does not survive, so there it is found already gone.
 
 ## Calling Tirion
 
-`tirion --prompt - --cd <worktree> --format result-json --timeout <s> --prompt-permission-mode fail-on-ask --max-model-requests <n>`
+`tirion --prompt - --cd <worktree> --format jsonl --result-file <file> --timeout <s> --prompt-permission-mode fail-on-ask --max-model-requests <n>`
 
 - The task goes in on stdin. Read `outcome.status`, `session_id` and `usage` from the result.
 - Exit 75 means the connection was lost: resume the session. Exit 143 means the timeout ran out.
@@ -132,7 +132,8 @@ ink borders, speech bubbles, and an owl in a night-watch cap drawn as inline SVG
 2. **One panel per incident (up to 4):** the bug as a villain, what Tirion did, SonarQube's stamp (PASSED or REJECTED), link to the PR.
 3. **"KRAK!" panel:** only if the process really crashed. Shows when, and the step it resumed from.
 4. **"What went wrong" panel:** always there. Failed fixes, gate rejections, budget hit. If nothing: "Nothing I know of."
-5. **"Needs you" panel:** PRs to approve and questions, most urgent first.
+5. **"The quiet hours" panel:** a timeline of when alarms happened and when the crew was only watching.
+6. **"Needs you" panel:** PRs to approve and questions, most urgent first.
 
 Every number, link and status comes from the ledger. The model writes only the captions. A caption
 that contains a number or status not in that panel's facts is replaced by a plain one written by code.

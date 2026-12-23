@@ -76,5 +76,22 @@ Run after the real night ended, on 23 December 2026. The prompt as sent:
 > Do not run `npm run comic` for real and do not write into runs/; the person driving you will draw the new page. While working run only the comic tests; run the type check and the full suite once at the end.
 
 ## 7. README
-Write the README: what it does, the crew, a diagram, setup, running, the pull-the-plug test in three
-commands, how SonarQube is used, known limits, that PawMart's bugs are planted, and the AI tools used.
+The prompt as sent:
+
+> TASK 7: write README.md, and a short runs/2026-12-22/README.md. Documents only: change no code, and never touch the logs or reports in runs/. Read the code, docs/ and runs/ to check every claim; leave out what you cannot confirm. Also correct docs/SPEC.md only where it is wrong about what exists (a branch is owlwatch/<incident><suffix>; the report is morning.txt plus morning.html; on Windows a killed crew's Tirion does not survive).
+>
+> Readers are hackathon judges with two minutes, then a developer who wants to run it. Plain, short, friendly English. Lead with what it does, then the picture docs/images/morning-comic.png (with alt text) linking to runs/2026-12-22/morning.html.
+>
+> Must contain
+> 1. What it is in two sentences; PawMart is a sample app with planted bugs and made-up traffic, said near the top.
+> 2. "The real night": 7 h 0 min unattended, 22:08 to 05:08 IST on 22-23 December 2026, 4 alarms, 4 fixes that passed SonarQube, first pass each, nothing merged. Two of them (PR 2 and PR 4) are one bug found twice, so 3 different bugs. About 20 minutes of fixing, the rest watching. Link the log and events.jsonl. Next to the link, a small table turning the log's UTC times into IST (start, four alarms, stop), and the sentence that logs are in UTC, add 5:30. The laptop slept for about one second at 02:01:37 IST by accident; the same processes carried on. The log was looked at, read-only, a few times during the night; nobody answered or changed the agents.
+> 3. A Mermaid diagram of the crew and a short table: Watcher (code), Triage (Omega agent), Fixer (Tirion supervised by Omega), Gatekeeper (code), Reporter. What Omega does here, what Tirion does, what SonarQube does, and the four conditions for "ready".
+> 4. "Pull the plug": the real test on 23 December (runs/2026-12-23-plug): crew process killed during a fix at 15:08:39 IST, back about 4 seconds later, saved triage note and test commit reused, one branch, one pull request (PR 6), passed SonarQube. Say honestly that a second incident was still unfinished when that 12-minute run ended. Then how a judge can do it: `npm run night:short`, wait for "handoff to fixer" in runs/<date>-plug/night-shift.log, kill the pid in data/run-plug/lock.json (give the PowerShell and the bash line), watch the log. And `npm run demo:plug`, which needs no accounts and uses stand-ins.
+> 5. Setup from a fresh clone: Node version, npm install, Tirion sign-in, gh, SonarQube Cloud, .env from .env.example, doctor, night, verify-run, comic.
+> 6. SonarQube: gate on main must stay green, link https://sonarcloud.io/project/overview?id=OPTRONIX-10_owl-watch-wemake-devs ; a gate badge from SonarQube Cloud; the one open issue in services/pawmart/coupons.ts is a planted bug left for the crew. A GitHub branch rule on main requires CI and SonarQube before a pull request can be merged; the owner can still override it, and pushes documents and builds directly.
+> 7. "What it cannot do / what is not proven": SonarQube has not yet rejected a real fix, so the retry loop is proven only by tests; running out of model quota is handled but only tested with a stand-in; the same bug with a different product counts as a new incident; it watches one JSON log; Windows is where it was tested; the first practice run found 6 bugs and fixed 0 (runs/2026-12-22-practice), which led to a fix in how the crew treats an unfinished Tirion step.
+> 8. "AI tools used": Tirion is the main builder: it wrote the application code from the prompts in docs/TIRION_PROMPTS.md, and it writes the crew's fixes. Claude Code planned the project, wrote the spec and prompts, drove Tirion, checked results, prepared the demo video, and made some direct edits: the retry of flaky suites and time limits in src/crew/verify.ts and config.ts, the "incomplete" result in src/adapters/tirion.ts and src/crew/fixer.ts, prompt wording in src/crew/prompts.ts, test cleanup on Windows, the doctor's GitHub check, and tests for these.
+> 9. Licence MIT.
+>
+> runs/2026-12-22/README.md: five to ten lines: what the files are, times in UTC and the same IST table, that the logs are untouched, that morning.html was drawn after the run, and `npm run verify-run runs/2026-12-22`.
+> No tests need running for this. Check that every relative link points at a file that exists.
